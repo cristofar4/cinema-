@@ -1,0 +1,70 @@
+import gsap from 'gsap'
+import { $, $$, el, clamp, calm, store, set, on, goTo, vary } from './util.js'
+import { FILMS, STARS, byId } from './data.js'
+import { stage } from './scroll.js'
+import { hasGL } from './gl.js'
+import { COLS, REGULARS, ROWS, SCREEN, code, measureSeat, taken, verdict } from './seats.js'
+
+export function initSeat () {
+  const root = $('#seat'); const stick = $('.stick', root); const canvas = $('canvas', root); const map = $('.map-rows', root); const say = $('.verdict', root); const id = $('.seat-id', root); const go = $('.seat-go', root); const ar = $('.ar', root)
+  let R = null; let f = byId(store.film) || FILMS[0]; let last = { p: 0, enter: 0 }; let now = 'F7'; let numbers = measureSeat(5, 6)
+
+  // ---- the map ------------------------------------------------------------------------
+  const cell = {}
+  ROWS.split('').forEach((l, r) => {
+    const row = el('div', 'row', `<i>${l}</i>`)
+    for (let c = 0; c < COLS; c++) {
+      const s = code(r, c); const b = el('button', 's'); b.type = 'button'; b.dataset.s = s; b.tabIndex = s === now ? 0 : -1; b.style.setProperty('--y', ((c - 6.5) ** 2 * -0.16).toFixed(2) + 'px')
+      const g = REGULARS[s]; if (taken(s)) { b.classList.add('is-taken'); b.setAttribute('aria-disabled', 'true') }
+      if (g && !g.two) { b.classList.add('is-reg'); b.innerHTML = `<img src="./img/face/${g.who}.webp" alt="" style="background:${byId(g.who).screen}">`; if (g.who === 'baymax') b.classList.add('is-wide') } else if (g?.two) b.classList.add('is-gone')
+      b.setAttribute('aria-label', `${s}, ${taken(s) ? 'taken' : 'free'}`); row.append(b); cell[s] = b
+    }
+    map.append(row)
+  })
+  const rc = s => [ROWS.indexOf(s[0]), +s.slice(1) - 1]
+  function words (text) { if (say.textContent === text) return; say.textContent = text; if (!calm) gsap.fromTo(say, { clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% -2% -10% 0)', duration: 0.5, ease: 'steps(14)' }) }
+  function choose (s, quick) {
+    const [r, c] = rc(s)
+    if (taken(s)) { words(verdict(r, c)); if (!calm) gsap.fromTo(cell[s], { x: -2 }, { x: 0, duration: 0.5, ease: 'elastic.out(2,0.25)' }); return }
+    cell[now].classList.remove('on'); cell[now].tabIndex = -1; now = s; cell[s].classList.add('on'); cell[s].tabIndex = 0
+    numbers = measureSeat(r, c); words(verdict(r, c)); id.textContent = s; R?.sit(s, quick); label()
+  }
+  const label = () => { go.textContent = store.seat === now ? 'Get the ticket' : 'I will sit here' }
+  // slide over the plan and the room follows
+  let held = false
+  const under = e => { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.s'); if (t && t.dataset.s !== now && (held || t.dataset.s)) return t.dataset.s }
+  map.addEventListener('pointerdown', e => { held = true; const s = e.target.closest('.s')?.dataset.s; if (s) choose(s) })
+  map.addEventListener('pointermove', e => { if (!held) return; const s = under(e); if (s && !taken(s)) choose(s) })
+  addEventListener('pointerup', () => { held = false }); addEventListener('pointercancel', () => { held = false })
+  map.addEventListener('click', e => { const s = e.target.closest('.s')?.dataset.s; if (s && s !== now) choose(s) })
+  map.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]; if (!d) return
+    e.preventDefault(); let [r, c] = rc(now); do { r += d[0]; c += d[1] } while (ROWS[r] && c >= 0 && c < COLS && taken(code(r, c)))
+    if (ROWS[r] && c >= 0 && c < COLS) { choose(code(r, c)); cell[now].focus() }
+  })
+  go.addEventListener('click', () => { if (store.seat !== now) { set({ seat: now }); setTimeout(() => goTo('#ticket'), calm ? 0 : 620) } else goTo('#ticket') })
+  on(p => { if (p.film) { f = byId(p.film); paint() } if ('seat' in p) label() })
+  const paint = () => { root.style.setProperty('--s-screen', f.screen); root.style.setProperty('--s-room', f.room); if (R) { R.S.stock = f.stock; R.film(f) } }
+
+  // ---- measured in the room, drawn over it ------------------------------------------------------
+  const wedge = $('.ar-wedge', ar); const ln = $('.ar-line', ar); const la = $('.ar-m', root); const lb = $('.ar-a', root)
+  function measure ({ a, project, eye }) {
+    const show = clamp((a - 0.86) * 8, 0, 1); ar.style.opacity = show; la.style.opacity = lb.style.opacity = show; if (!show) return
+    const w = SCREEN.w / 2; const y = SCREEN.y; const L = project(-w, y, SCREEN.bow); const Q = project(w, y, SCREEN.bow); const M = project(0, y, 0); const me = project(eye.x, eye.y - 0.62, eye.z - 1.25)
+    wedge.setAttribute('d', `M${L[0].toFixed(1)} ${L[1].toFixed(1)}L${me[0].toFixed(1)} ${me[1].toFixed(1)}L${Q[0].toFixed(1)} ${Q[1].toFixed(1)}`); ln.setAttribute('d', `M${M[0].toFixed(1)} ${M[1].toFixed(1)}L${me[0].toFixed(1)} ${me[1].toFixed(1)}`)
+    const mx = (M[0] + me[0]) / 2; const my = (M[1] + me[1]) / 2; la.style.transform = `translate3d(${mx}px,${my}px,0) translate(-50%,-50%)`; la.textContent = numbers.metres.toFixed(1) + ' m'
+    const ax = (L[0] + me[0]) / 2; const ay = (L[1] + me[1]) / 2; lb.style.transform = `translate3d(${ax}px,${ay}px,0) translate(-50%,-50%)`; lb.textContent = Math.round(numbers.wide) + '° of film'
+  }
+
+  const S = stage(root, (p, enter, cover) => {
+    last = { p, enter }; if (R) { R.S.p = calm ? 1 : p; R.S.enter = enter; R.st.on = enter > 0 && cover < 1 }
+    root.style.setProperty('--in', clamp((p - 0.5) * 3.2, 0, 1)); stick.style.setProperty('--dim', cover * 0.6); stick.classList.toggle('is-in', p > 0.5)
+  })
+  async function load () {
+    if (R || !hasGL) return
+    const { makeRoom } = await import('./room.js')
+    R = makeRoom(canvas, { onFrame: measure }); R.S.shift = 0.085; R.S.stock = f.stock; R.S.p = last.p; R.sit(now, true); R.begin(); await R.film(f); R.st.on = last.enter > 0; canvas.classList.add('is-on')
+  }
+  choose(now, true); paint()
+  return { load, S, choose, get c () { return R }, film: x => { if (!store.film && x !== f) { f = x; paint() } } }
+}
