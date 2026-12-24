@@ -12,7 +12,8 @@ export const isSmall = () => narrow.matches
 export const isLow = () => !narrow.matches && innerHeight < 520
 export const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()
 export const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n }
-export const asset = p => new URL(p, document.baseURI).href
+/** Does the work once things have been quiet for a while, or at once when it is needed now. */
+export function lazy (fn, ms) { let t = 0; const run = () => { if (!t) return; clearTimeout(t); t = 0; fn() }; return { ask () { clearTimeout(t); t = setTimeout(run, ms) }, now: run } }
 
 // One small store. Everything listens to it, nobody owns it.
 const subs = new Set()
@@ -26,13 +27,15 @@ const STOPS = [50, 75, 100, 125, 150]
 const cache = new Map()
 let ruler
 function widths (text, wght) {
-  const k = text + wght
-  if (cache.has(k)) return cache.get(k)
-  if (!ruler) { ruler = el('span', 'ruler'); ruler.setAttribute('aria-hidden', 'true'); document.body.append(ruler) }
-  ruler.textContent = text
-  const w = STOPS.map(s => { ruler.style.fontVariationSettings = `"wdth" ${s}, "wght" ${wght}`; return ruler.getBoundingClientRect().width / 200 })
-  cache.set(k, w)
-  return w
+  if (!cache.has(text + wght)) gauge([[text, wght]])
+  return cache.get(text + wght)
+}
+/** Measures any number of words with a single layout. */
+export function gauge (list) {
+  if (!ruler) { ruler = el('div', 'ruler'); ruler.setAttribute('aria-hidden', 'true'); document.body.append(ruler) }
+  const rows = list.map(([text, wght]) => STOPS.map(s => { const n = el('span'); n.textContent = text; n.style.fontVariationSettings = `"wdth" ${s}, "wght" ${wght}`; ruler.append(n); return n }))
+  rows.forEach((r, i) => cache.set(list[i][0] + list[i][1], r.map(n => n.getBoundingClientRect().width / 200)))
+  ruler.textContent = ''
 }
 /** Find the width-axis value that makes `text` exactly `target` px wide near font size `size`. */
 export function stretch (text, target, size, wght = 900) {

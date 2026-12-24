@@ -1,10 +1,10 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, Mesh, RepeatWrapping, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three'
 import gsap from 'gsap'
-import { makeStage } from './gl.js'
+import { makeStage, picture } from './gl.js'
 import { calm, clamp, lerp, touch, isSmall } from './util.js'
 
 const SEG = 300; const LEN = 22; const T0 = 9.6; const LOOP = 5.4; const TALL = 1.36
-const FW = 504; const FH = 500; const FRAMES = 8                          // one frame on the texture
+const FW = 504; const FH = 500; const FRAMES = 8; const Q = touch ? 0.64 : 1  // one frame on the texture; a phone shows it smaller
 const REPS = LEN / (TALL * FW / FH * FRAMES)
 
 const VERT = 'varying vec2 vUv; varying vec3 vP, vN; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }'
@@ -37,12 +37,10 @@ const CUTS = {
   dark: ['poster', [0.5, 0.62, 1], [0.2, 0.68, 0.42], [0.8, 0.5, 0.44], [0.5, 0.86, 0.42]],
   sword: ['poster', [0.5, 0.7, 1], [0.5, 0.82, 0.6], [0.5, 0.34, 0.5], [0.76, 0.42, 0.5]]
 }
-const pics = new Map()
-const pic = src => { if (!pics.has(src)) pics.set(src, new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })); return pics.get(src) }
 
 async function print (cv, f) {
-  const [kind, ...cuts] = CUTS[f.id]; const img = await pic(`./img/${kind}/${f.id}.webp`)
-  const x = cv.getContext('2d'); const W = cv.width; const m = 74; const ih = FH - m * 2; const pad = 15; const iw = FW - pad * 2
+  const [kind, ...cuts] = CUTS[f.id]; const img = await picture(`./img/${kind}/${f.id}.webp`)
+  const x = cv.getContext('2d'); x.setTransform(Q, 0, 0, Q, 0, 0); const W = FW * FRAMES; const m = 74; const ih = FH - m * 2; const pad = 15; const iw = FW - pad * 2
   x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, FH); x.fillStyle = '#17120f'; x.fillRect(0, 0, W, FH)
   // edge print, as on real stock
   x.fillStyle = '#f0a13c'; x.font = '640 14px Anybody'; x.textBaseline = 'middle'
@@ -67,14 +65,14 @@ async function print (cv, f) {
   // punch the sprocket holes right through
   x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'
   for (let i = 0; i < FRAMES * 9; i++) { const px = i * FW / 9 + 13; for (const y of [22, FH - 58]) { x.beginPath(); x.roundRect(px, y, 30, 36, 7); x.fill() } }
-  x.globalCompositeOperation = 'source-over'
+  x.globalCompositeOperation = 'source-over'; img?.close?.()
 }
 
 export function makeStrip (canvas, { onPins, floor }) {
   const S = { p: 0, enter: 0, px: 0, py: 0, sx: 0, sy: 0, jog: 0 }
   const st = makeStage(canvas, { fov: 30, frame, resize })
   const { scene, camera, renderer } = st
-  const cv = document.createElement('canvas'); cv.width = FW * FRAMES; cv.height = FH
+  const cv = document.createElement('canvas'); cv.width = Math.round(FW * FRAMES * Q); cv.height = FH * Q
   const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.wrapS = RepeatWrapping; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
   const geo = new BufferGeometry(); const n = (SEG + 1) * 2; const pos = new BufferAttribute(new Float32Array(n * 3), 3); const nor = new BufferAttribute(new Float32Array(n * 3), 3); const uv = new Float32Array(n * 2); const idx = []
   for (let i = 0; i <= SEG; i++) { uv.set([i / SEG, 1, i / SEG, 0], i * 4); if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) } }
@@ -83,7 +81,7 @@ export function makeStrip (canvas, { onPins, floor }) {
   const mesh = new Mesh(geo, new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, side: DoubleSide, alphaToCoverage: true })); mesh.frustumCulled = false
   const g = new Group(); g.add(mesh); scene.add(g)
 
-  const X0 = -T0 + 1.62; const rows = []                                 // centre, top edge
+  const X0 = -T0 + 1.62; const rows = Array.from({ length: SEG + 1 }, () => new Float32Array(6))   // centre, top edge
   function bend (time) {
     let x = X0; let y = -1.3; let z = 0; const ds = LEN / SEG
     for (let i = 0; i <= SEG; i++) {
@@ -99,7 +97,7 @@ export function makeStrip (canvas, { onPins, floor }) {
       const c = Math.cos(roll); const s = Math.sin(roll); const Bx = bx * c + nx * s; const By = by * c + ny * s; const Bz = bz * c + nz * s; nx = nx * c - bx * s; ny = ny * c - by * s; nz = nz * c - bz * s
       const h = TALL / 2; const a = i * 2
       pos.setXYZ(a, x + Bx * h, y + By * h, z + Bz * h); pos.setXYZ(a + 1, x - Bx * h, y - By * h, z - Bz * h); nor.setXYZ(a, nx, ny, nz); nor.setXYZ(a + 1, nx, ny, nz)
-      rows[i] = [x, y, z, Bx * h * 0.93, By * h * 0.93, Bz * h * 0.93]
+      const o = rows[i]; o[0] = x; o[1] = y; o[2] = z; o[3] = Bx * h * 0.93; o[4] = By * h * 0.93; o[5] = Bz * h * 0.93
       x += tx * ds * tl; y += ty * ds * tl; z += tz * ds * tl + (k > 0 && k < 1 ? 0.55 * ds / LOOP : 0)
     }
     pos.needsUpdate = nor.needsUpdate = true
@@ -124,7 +122,7 @@ export function makeStrip (canvas, { onPins, floor }) {
     bend(clock); const e = 1 - (1 - S.enter) ** 3
     u.off.value = -(S.p * 0.62 + (1 - e) * 0.9 + S.jog + clock * 0.006)
     place(s, e)
-    onPins((s.tall ? TALLP : WIDE).map((t, n) => { const i = t / LEN * SEG; const a = rows[Math.floor(i)]; const b = rows[Math.floor(i) + 1]; const q = i % 1; const e = n === 3 ? -1 : 1; v.set(lerp(a[0], b[0], q) + a[3] * e, lerp(a[1], b[1], q) + a[4] * e, lerp(a[2], b[2], q) + a[5] * e).applyMatrix4(g.matrixWorld).project(camera); return [(v.x * 0.5 + 0.5) * s.w, (0.5 - v.y * 0.5) * s.h] }), e, s.tall)
+    onPins((s.tall ? TALLP : WIDE).map((t, n) => { const i = t / LEN * SEG; const a = rows[Math.floor(i)]; const b = rows[Math.floor(i) + 1]; const q = i % 1; const e = n === 3 ? -1 : 1; v.set(lerp(a[0], b[0], q) + a[3] * e, lerp(a[1], b[1], q) + a[4] * e, lerp(a[2], b[2], q) + a[5] * e).applyMatrix4(g.matrixWorld).project(camera); return [(v.x * 0.5 + 0.5) * s.w, (0.5 - v.y * 0.5) * s.h] }), e, s.tall, s.w, s.h)
     s.dirty = true
   }
   if (!touch) addEventListener('pointermove', e => { S.px = e.clientX / innerWidth - 0.5; S.py = e.clientY / innerHeight - 0.5 })

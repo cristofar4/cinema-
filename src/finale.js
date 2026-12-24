@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { $, el, clamp, lerp, smooth, calm, touch, store, set, on, goTo, stretch, vary, isSmall, isLow } from './util.js'
+import { $, el, clamp, lerp, smooth, calm, touch, store, set, on, goTo, stretch, vary, isSmall, isLow, lazy } from './util.js'
 import { FILMS, byId, addMins } from './data.js'
 import { stage, swell } from './scroll.js'
 import { outline, punches, barcode } from './paper.js'
@@ -15,6 +15,7 @@ export function initFinale ({ ticket }) {
   const pic = $('.bt-pic', bt); const img = $('img', pic); const h2 = $('h2', root); const note = $('.filled', root); const go = $('.end-go', root)
   const canvas = $('.crowd', root); const ctx = canvas.getContext('2d'); const rainC = $('.rain', root); const rx = rainC.getContext('2d')
   const lipE = $('#end .lip')
+  const dress = lazy(() => layout(), 900)
   const S = { p: 0, enter: 0, cover: 0, t: 0, c: 0, on: false, small: false, torn: false, tear: 0, dx: 0, dy: 0, rot: 0, pop: 0, jump: 0, mid: 0 }
   let L = null; let E = []; let film = FILMS[0]
 
@@ -180,17 +181,17 @@ export function initFinale ({ ticket }) {
   }
   on((p, why) => {
     if (p.film) film = byId(p.film)
-    if (KEYS.some(k => k in p)) { if (why !== 'auto') note.hidden = true; if (S.torn) whole(); if (p.film) S.pop = 0; layout() }
+    if (KEYS.some(k => k in p)) { if (why !== 'auto') note.hidden = true; if (S.torn) whole(); if (p.film) S.pop = 0; if (S.on) layout(); else dress.ask() }
   })
 
   // ---- on stage ------------------------------------------------------------------------------------------------
   const st = stage(root, (p, enter, cover) => {
-    S.p = p; S.enter = enter; S.cover = cover; S.on = enter > 0 && cover < 1; stick.style.setProperty('--dim', cover * 0.75)
+    S.p = p; S.enter = enter; S.cover = cover; S.on = enter > 0 && cover < 1; if (enter > 0) dress.now()
     if (cover > 0) ticket.hide(true)
     swell(lipE, cover)
     if (enter > 0) load(); if (enter > 0.6 && !S.met) { S.met = true; fill() } if (!enter) S.met = false
     if (enter < 0.999) { S.t = S.want = 0; bt.style.visibility = 'hidden'; ticket.hide(false) }
-  })
+  }, 0.75)
   gsap.ticker.add((_, ms) => {
     if (!S.on) return
     const dt = Math.min(ms, 50) / 1000; if (!calm) time += dt
@@ -204,5 +205,5 @@ export function initFinale ({ ticket }) {
     if (S.cover < 1) { draw(); play(dt); people(); fall(dt) }
   })
   film = byId(store.film) || FILMS[0]; layout(); addEventListener('resize', layout); img.addEventListener('load', () => { bt.classList.add('has-pic') })
-  return { S, st, load, layout, rip, whole, film: f => { if (!store.film) { film = f; layout() } } }
+  return { S, st, load, layout, rip, whole, film: f => { if (!store.film) { film = f; dress.ask() } } }
 }

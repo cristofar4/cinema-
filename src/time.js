@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { $, $$, el, clamp, calm, store, set, on, goTo, stretch, vary, hasGL, isSmall, isLow } from './util.js'
+import { $, $$, el, clamp, calm, store, set, on, goTo, stretch, vary, hasGL, isSmall, isLow, lazy } from './util.js'
 import { FILMS, TIMES, byId, addMins } from './data.js'
 import { stage } from './scroll.js'
 
@@ -45,13 +45,13 @@ export function initTime ({ film }) {
     $$('.slot', box).forEach(l => l.classList.toggle('on', $('input', l).value === t.id)); labels()
   }
   go.addEventListener('click', () => { if (store.time !== now.id) { set({ time: now.id }); $(`input[value="${now.id}"]`, box).checked = true; labels(); setTimeout(() => goTo('#seat'), calm ? 0 : 620) } else goTo('#seat') })
-  on(p => { if (p.film) { f = byId(p.film); labels(); C?.film(f) } if ('time' in p) labels() })
+  const reel = lazy(() => { labels(); C?.film(f) }, 380)
+  on(p => { if (p.film && f !== byId(p.film)) { f = byId(p.film); reel.ask() } if ('time' in p) labels() })
 
   const S = stage(root, (p, enter, cover) => {
-    last = { p, enter }
+    last = { p, enter }; if (enter > 0) reel.now()
     if (C) { C.S.p = p; C.S.enter = enter; C.st.on = enter > 0 && cover < 1 }
     if (!calm) bigs.forEach(b => { b.style.transform = `translate3d(0,${((1 - enter) * 34).toFixed(2)}%,0)` })
-    stick.style.setProperty('--dim', cover * 0.6)
   })
   async function load () {
     if (C || !hasGL) return
@@ -59,17 +59,17 @@ export function initTime ({ film }) {
     const bar = $('.time-bar', root)
     C = makeStrip(canvas, {
       floor: () => bar.offsetTop,
-      onPins (pts, e, tall) {
+      onPins (pts, e, tall, vw, vh) {
         pts.forEach(([x, y], i) => {
-          const h = (tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]) * Math.min(1, stick.clientHeight / 780); const n = pins[i]; const vw = root.clientWidth; const show = (tall && i === 3) || x < 6 || x > vw - 6 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1); const tag = n.lastElementChild; const w = wide[i] ||= tag.offsetWidth
+          const h = (tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]) * Math.min(1, vh / 780); const n = pins[i]; const show = (tall && i === 3) || x < 6 || x > vw - 6 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1); const tag = n.lastElementChild; const w = wide[i] ||= tag.offsetWidth
           const want = i === 3 ? 19 - w : -19; tag.style.transform = `translateX(${(clamp(x + want, 10, vw - w - 10) - x - want).toFixed(1)}px)`
           n.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; n.style.setProperty('--h', h * show + 'px'); n.style.opacity = show
         })
       }
     })
-    C.S.p = last.p; C.S.enter = last.enter; C.sky(now.sky); await C.film(f); canvas.classList.add('is-on')
+    C.S.p = last.p; C.S.enter = last.enter; C.sky(now.sky); await C.film(f); await C.st.warm(); canvas.classList.add('is-on')
   }
   root.style.setProperty('--sky', now.sky)
   fitBig(now.id); show(now); addEventListener('resize', () => { fitBig(now.id); labels() })
-  return { load, S, get c () { return C }, film: x => { if (!store.film && x !== f) { f = x; labels(); C?.film(f) } } }
+  return { load, S, get c () { return C }, film: x => { if (!store.film && x !== f) { f = x; reel.ask() } } }
 }

@@ -1,6 +1,6 @@
-import { BoxGeometry, CanvasTexture, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, LinearMipmapLinearFilter } from 'three'
+import { BoxGeometry, CanvasTexture, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, ShaderMaterial, SRGBColorSpace, Vector2 } from 'three'
 import gsap from 'gsap'
-import { makeStage } from './gl.js'
+import { makeStage, picture, sheet } from './gl.js'
 import { clamp, lerp, smooth, calm, touch, isSmall } from './util.js'
 
 const H = 3; const W = 2.279; const T = 0.17; const GAP = 0.74
@@ -39,11 +39,12 @@ export function makeCorridor (canvas, films, { onFocus, onHover, onPress, edges 
 
   // box faces: 0 spine (+x), 1 far edge, 2 top, 3 bottom, 4 front, 5 back
   const box = new BoxGeometry(W, H, T); box.translate(-W / 2, H / 2, 0)
+  box.groups = box.groups.filter(g => g.materialIndex !== 2 && g.materialIndex !== 3)              // eye level is below the top edge: nobody sees those
+  const uv = box.attributes.uv; for (let i = 16; i < 24; i++) uv.setY(i, 1 - uv.getY(i))              // the poster faces read from the top down
   // soft contact shadow, drawn once and shared
   const sc = document.createElement('canvas'); sc.width = 256; sc.height = 64; const sx = sc.getContext('2d'); sx.shadowColor = '#000'; sx.shadowBlur = 20; sx.shadowOffsetX = 600; sx.fillRect(24 - 600, 24, 208, 16)
   const shTex = new CanvasTexture(sc); const shGeo = new PlaneGeometry(W + 0.5, 0.95); shGeo.rotateX(-Math.PI / 2); shGeo.translate(-W / 2, 0.004, 0)
 
-  const loader = new TextureLoader()
   const slabs = films.map((f, i) => {
     const g = new Group(); const sp = spine(f, aniso)
     const poster = mat(f.screen, null); const posterM = mat(f.screen, null, true)
@@ -54,10 +55,13 @@ export function makeCorridor (canvas, films, { onFocus, onHover, onPress, edges 
     return { f, g, a, sh, poster, posterM, open: 0, lift: 0, peek: 0, x: 0 }
   })
   // load from the middle of the view outwards
-  slabs.forEach((s, i) => setTimeout(() => loader.load(`./img/poster/${s.f.id}.webp`, t => {
-    t.colorSpace = SRGBColorSpace; t.anisotropy = aniso; t.minFilter = LinearMipmapLinearFilter; renderer.initTexture(t)
+  const hang = async s => {
+    const p = await picture(`./img/poster/${s.f.id}.webp`, touch ? 640 : 0); if (!p) return
+    const t = sheet(p, aniso); renderer.initTexture(t); p.close?.()
     for (const m of [s.poster, s.posterM]) { m.uniforms.map.value = t; gsap.to(m.uniforms.ready, { value: 1, duration: 0.5, onUpdate: () => { st.dirty = true } }) }
-  }), i * 60))
+  }
+  slabs.forEach((s, i) => setTimeout(hang, i * 60, s))
+  st.gone = () => slabs.forEach(s => { for (const m of [s.poster, s.posterM]) { gsap.killTweensOf(m.uniforms.ready); m.uniforms.ready.value = 0; m.uniforms.map.value = null } }); st.back = () => slabs.forEach(hang)
 
   function resize (s) {
     // wide: posters take 63% of the height. tall: the open poster fits the width.

@@ -2,6 +2,7 @@ import gsap from 'gsap'
 import { $, $$, el, clamp, calm, touch, store, on, stretch, vary, goTo, isSmall, isLow } from './util.js'
 import { outline, punches, barcode } from './paper.js'
 import { byId } from './data.js'
+import { sy } from './scroll.js'
 
 const KEYS = ['film', 'time', 'seat']
 const BLANK = { film: '12 on tonight', time: '4 showings', seat: 'Try one out' }
@@ -71,9 +72,9 @@ export function initTicket () {
   }
 
   // ---- the paper is alive ----------------------------------------------
-  let lastY = scrollY
+  let lastY = sy()
   gsap.ticker.add((t, dt) => {
-    const y = scrollY; const v = (y - lastY) / Math.max(dt, 8); lastY = y
+    const y = sy(); const v = (y - lastY) / Math.max(dt, 8); lastY = y
     S.target = calm ? 0 : clamp(-v * 5.2, -15, 15)
     const n = Math.min(3, Math.round(dt / 8)) || 1
     for (let i = 0; i < n; i++) { S.v += (S.target - S.bend) * 0.055; S.v *= 0.84; S.bend += S.v }
