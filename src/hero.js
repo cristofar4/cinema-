@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { $, $$, el, clamp, calm, touch, store, set, stretch, vary, goTo } from './util.js'
+import { $, $$, el, clamp, calm, touch, store, set, stretch, vary, goTo, isSmall, isLow } from './util.js'
 import { STARS, runtime } from './data.js'
 
 // Where each lead stands on the screen, and how they arrive.
@@ -41,10 +41,10 @@ export function initHero ({ ticket, onWorld }) {
 
   // ---- measure ---------------------------------------------------------------
   function layout () {
-    const vw = root.clientWidth; const vh = root.clientHeight; G.small = vw < 860; G.vw = vw; G.vh = vh
+    const vw = root.clientWidth; const vh = root.clientHeight; G.small = isSmall(); G.low = isLow(); G.vw = vw; G.vh = vh
     const bh = band.offsetHeight
     G.x = G.small ? 10 : vw * 0.085; G.w = vw - 2 * G.x
-    G.y = G.small ? 84 : clamp(vh * 0.145, 104, 150); G.h = vh - bh - G.y
+    G.y = G.small ? 84 : G.low ? 66 : clamp(vh * 0.145, 104, 150); G.h = vh - bh - G.y
     G.sag = G.small ? 10 : Math.min(34, G.w * 0.026)
     const { x, y, w, h, sag } = G; const m = x + w / 2
     const top = `M${x} ${y}Q${m} ${y + 2 * sag} ${x + w} ${y}`; const bot = `L${x + w} ${y + h}Q${m} ${y + h - 2 * sag} ${x} ${y + h}Z`
@@ -66,18 +66,18 @@ export function initHero ({ ticket, onWorld }) {
     s.wd = lines.map(l => { const q = stretch(l, width, size); return { to: q.wdth, size: q.size, now: q.wdth } })
     const lh = 0.735
     const tall = s.wd.reduce((a, l) => a + l.size * lh, 0) + (lines.length - 1) * size * 0.075
-    const mid = y + h * (G.small ? (p.front ? 0.76 : 0.36) : stack ? 0.5 : 0.55)
+    const mid = G.small && !p.front ? Math.max(y + h * 0.36, y + 68 + tall / 2) : y + h * (G.small ? 0.76 : stack ? 0.5 : 0.55)      // the line above it keeps its place
     s.n.classList.toggle('is-front', !!(G.small && p.front))
     for (const t of [s.out, s.inn]) { t.style.left = left + 'px'; t.style.width = width + 'px'; t.style.top = mid - tall / 2 + 'px'; [...t.children].forEach((n, i) => { n.style.fontSize = s.wd[i].size + 'px'; n.style.height = s.wd[i].size * lh + 'px'; n.style.marginTop = i ? size * 0.075 + 'px' : 0; vary(n, s.wd[i].now) }) }
     // the lead
     const ratio = { spider: 1540 / 1120, baymax: 912 / 1200, monkey: 1522 / 1120, cantiq: 1224 / 1150, carbon: 981 / 885, jessy: 463 / 938 }[s.f.id]
     let ah = h * p.h; let aw = ah * ratio
     if (G.small) { aw = p.front ? h * p.front * ratio : Math.min(vw * p.w, h * 0.74 * ratio); ah = aw / ratio } else {
-      ah = Math.min(ah, y + h + h * p.y - 92); aw = ah * ratio      // heads stay under the ticket
+      ah = Math.min(ah, y + h + h * p.y - (G.low ? 60 : 92)); aw = ah * ratio      // heads stay under the ticket
       if (aw > w * 0.92) { aw = w * 0.92; ah = aw / ratio }
     }
     const ax = p.x === 'right' ? x + w - aw + 1 : x + w * p.x - aw / 2
-    Object.assign(s.act.style, { width: aw + 'px', height: ah + 'px', left: ax + 'px', top: y + h - ah + h * p.y + 'px' })
+    Object.assign(s.act.style, { width: aw + 'px', height: ah + 'px', left: ax + 'px', top: y + h - ah + (G.small ? Math.min(h * p.y, 14) : h * p.y) + 'px' })
     s.clip.style.clipPath = p.clip === 'in' ? 'var(--in)' : p.clip === 'pop' ? 'var(--pop)' : 'none'
     // film leader rings
     const cs = $$('circle', s.leader); const r = h * 0.43

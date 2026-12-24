@@ -124,7 +124,7 @@ h1, h2, h3 { font-weight: 850; line-height: .98; letter-spacing: -.012em; text-w
 .hero h1 { font-size: clamp(30px, 3.05vw, 54px); font-variation-settings: 'wdth' 92; max-width: 8.4em; flex: none }
 .hero-pick { display: flex; align-items: center; gap: 22px }
 .roster { display: flex; align-items: center; gap: 3px }
-.face { --p: 0; display: flex; align-items: center; height: 56px; border-radius: 40px; padding: 4px; background: rgb(255 255 255 / 0); transition: background .5s }
+.face { --p: 0; flex: none; display: flex; align-items: center; height: 56px; border-radius: 40px; padding: 4px; background: rgb(255 255 255 / 0); transition: background .5s }
 .face-i { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; transition: transform .5s var(--ease) }
 .face-i img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover }
 .face-i svg { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); transform: rotate(-90deg); fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p)); stroke-linecap: butt; opacity: 0 }
@@ -141,14 +141,15 @@ h1, h2, h3 { font-weight: 850; line-height: .98; letter-spacing: -.012em; text-w
 .pause.is-paused i:first-child { width: 14px; height: 17px; clip-path: polygon(0 0, 100% 50%, 0 100%) } .pause.is-paused i:last-child { display: none }
 .pause:focus-visible { outline-color: #fff; border-radius: 50%; outline-offset: -2px }
 
-@media (max-width: 1180px) and (min-width: 860px) { .hero-pick { gap: 14px } .face-i { width: 46px; height: 46px } .face { height: 54px } }
-@media (max-width: 859px) {
-  .hero-band { flex-direction: column; align-items: stretch; gap: 14px; padding: 14px 16px max(18px, env(safe-area-inset-bottom)) }
+@media (min-width: 1341px) and (max-width: 1439px) { .hero-band { gap: 22px } .hero-pick { gap: 12px } .hero-act .btn { padding: 0 25px } }
+@media (max-width: 1340px) and (min-width: 860px), (max-width: 1340px) and (min-aspect-ratio: 5/4) { .face-t { display: none } .hero-pick { gap: 14px } .face-i { width: 46px; height: 46px } .face { height: 54px } }
+@media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
+  .hero-band { flex-direction: column; align-items: stretch; gap: 14px; padding: max(14px, 3.4vw) 16px max(18px, env(safe-area-inset-bottom)) }
   .hero h1 { font-size: clamp(27px, 8.2vw, 40px); max-width: none }
   .hero-pick { flex-direction: column; align-items: stretch; gap: 12px }
   .roster { justify-content: space-between; gap: 2px } .face { height: 50px; padding: 3px } .face-i { width: 44px; height: 44px } .face-t { display: none }
   .hero-act .btn { flex: 1 }
-  .say, .say-r .say { left: 28px; right: 28px; text-align: left; bottom: auto; top: calc(var(--sy) + 26px); font-size: 15px; width: auto } .say small { margin-top: 4px; font-size: 13px }
+  .say, .say-r .say { left: 28px; right: 28px; text-align: left; bottom: auto; top: calc(var(--sy) + 22px); font-size: 15px; width: auto } .say small { margin-top: 4px; font-size: 13px }
 }
 
 /* ---------------------------------------------------------------- pinned stages */
@@ -160,7 +161,7 @@ h1, h2, h3 { font-weight: 850; line-height: .98; letter-spacing: -.012em; text-w
 .stick::after { content: ''; position: absolute; inset: 0; background: #08070b; opacity: var(--dim, 0); pointer-events: none; z-index: 40 }
 .hero .stick::after { display: none }
 /* the top edge of every section is the curve of a cinema screen */
-.lip { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(26px, 5.4vw, 84px); overflow: visible }
+.lip { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(26px, 5.4vw, 84px); overflow: visible; transform: scaleY(.3); transform-origin: 50% 100% }
 h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 
 /* ---------------------------------------------------------------- film */
@@ -176,9 +177,10 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .film-list { list-style: none; padding: 0 }
 .no-gl .film-list { position: absolute; inset: 180px 0 150px; display: flex; gap: 16px; overflow-x: auto; padding: 0 var(--gut) }
 .no-gl .film-list img { height: 100%; width: auto } .no-gl .film-list span { display: none } .no-gl .film-list li, .no-gl .film-list button { height: 100% }
-@media (max-width: 859px) {
+@media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .film h2 { top: 92px; left: 18px; right: 18px; font-size: clamp(27px, 8.2vw, 40px) }
   .film-cap { left: 18px; right: 18px; flex-direction: column; align-items: stretch; gap: 14px; bottom: max(18px, env(safe-area-inset-bottom)) }
+  .no-gl .film-list { inset: 170px 0 230px; padding: 0 18px }
   .film-line { font-size: 15.5px; min-height: 2.6em } .film-line span { display: block; margin: 2px 0 0 }
 }
 
@@ -216,13 +218,15 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .slot.on { background: var(--tink); color: var(--sky); transform: translateY(-9px) rotate(-3deg) } .slot.on b { font-variation-settings: 'wdth' 106 }
 .slot:has(:focus-visible) { box-shadow: inset 0 0 0 3px var(--stock) }
 @media (hover: hover) { .slot:not(.on):hover { transform: translateY(-3px); background: color-mix(in srgb, var(--tink) 27%, transparent) } }
-@media (max-width: 859px) {
+@media (max-width: 1180px) and (min-width: 860px), (max-width: 1180px) and (min-aspect-ratio: 5/4) { .time h2 { font-size: 26px; max-width: 10em } .slot { min-width: 82px; padding: 0 12px } .slot small { font-size: 12px; white-space: nowrap } .time-bar { gap: 14px } .time-bar .btn { padding: 0 22px; font-size: 16px } }
+@media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .time h2 { font-size: clamp(27px, 8.2vw, 40px); max-width: none }
   .big { top: 90px } .sun { top: 60% }
   .pin span { font-size: 13.5px; padding: 7px 11px 7px 24px; gap: 6px } .pin span::before { left: 9px; width: 8px; height: 8px; margin-top: -4px }
   .time-bar { left: 18px; right: 18px; flex-direction: column; align-items: stretch; gap: 12px; bottom: max(18px, env(safe-area-inset-bottom)) }
   .times { display: grid; grid-template-columns: repeat(4, 1fr) } .slot { min-width: 0; height: 58px; padding: 0 4px 0 12px } .slot b { font-size: 18.5px } .slot.on b { font-variation-settings: 'wdth' 92 } .slot small { font-size: 12px; white-space: nowrap }
 }
+@media (max-width: 379px) { .film-line { font-size: 15px } .slot { padding-left: 9px } .slot small { font-variation-settings: 'wdth' 80 } }
 
 /* ---------------------------------------------------------------- seat */
 .seat { --s-screen: #6fc0f5; --s-room: #123a78; --edge: color-mix(in oklab, var(--s-room) 22%, #0a080c); background: var(--edge); color: #fff; transition: --s-screen .8s, --s-room .8s }
@@ -238,8 +242,8 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .ar-wedge { fill: var(--s-screen); fill-opacity: .13; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 2 7; stroke-linecap: round }
 .ar-line { fill: none; stroke: #fff; stroke-width: 1.5 }
 .ar-t { position: absolute; left: 0; top: 0; opacity: 0; background: var(--stock); color: var(--ink); font-size: 15.5px; font-weight: 740; line-height: 1; padding: 9px 14px; border-radius: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 6px 14px rgb(0 0 0 / .25); pointer-events: none }
-.plan { --c: 23px; position: absolute; right: var(--gut); bottom: clamp(20px, 3.8vh, 42px); z-index: 2; width: calc(var(--c) * 14 + 76px); padding: 20px 22px 22px; border-radius: 20px; background: color-mix(in srgb, color-mix(in oklab, var(--s-room), #06050a 58%) 80%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); opacity: 0; visibility: hidden; transform: translateY(40px); transition: opacity .45s, transform .7s var(--ease), visibility 0s .45s }
-.is-in .plan { opacity: 1; visibility: visible; transform: none; transition: opacity .45s, transform .7s var(--ease), visibility 0s }
+.plan { --c: 23px; position: absolute; right: var(--gut); bottom: clamp(20px, 3.8vh, 42px); z-index: 2; width: calc(var(--c) * 14 + 76px); padding: 20px 22px 22px; border-radius: 20px; background: color-mix(in srgb, color-mix(in oklab, var(--s-room), #06050a 58%) 80%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); opacity: 0; pointer-events: none; transform: translateY(40px); transition: opacity .45s, transform .7s var(--ease) }
+.is-in .plan { opacity: 1; pointer-events: auto; transform: none }
 .plan-screen { width: calc(var(--c) * 14); margin: 0 auto 2px; overflow: visible } .plan-screen path { fill: none; stroke: var(--s-screen); stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 7px 9px var(--s-screen)) }
 .map-rows { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer }
 .row { display: flex; align-items: center; justify-content: center; position: relative } .row > i { position: absolute; left: -7px; font-size: 11.5px; font-weight: 600; opacity: .66; width: 14px; text-align: center }
@@ -253,14 +257,14 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .here { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 4 } .here svg { width: 34px; height: 34px; margin: -17px; overflow: visible; fill: var(--stock); filter: drop-shadow(0 3px 5px rgb(0 0 0 / .5)) } .here path { stroke: var(--ink); stroke-width: 1.4 }
 .plan-say { display: flex; align-items: center; gap: 15px; margin: 15px 0 17px; min-height: 48px } .seat-id { font-size: 40px; line-height: 1; font-weight: 880; font-variation-settings: 'wdth' 100; min-width: 1.75em } .verdict { font-size: 15.5px; line-height: 1.25; font-weight: 580; text-wrap: balance }
 .plan .btn { width: 100% }
-@media (max-width: 859px) {
+@media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .seat h2 { left: 18px; right: 18px; top: 92px; bottom: auto; font-size: clamp(27px, 8.2vw, 40px); max-width: none }
   .seat .stick::after { z-index: 40 }
   .ar-t { font-size: 13.5px; padding: 7px 11px }
   .plan { --c: min(25px, calc((100vw - 58px) / 14)); left: 0; right: 0; bottom: 0; width: auto; border-radius: 0; padding: 40px 18px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, color-mix(in oklab, var(--s-room), #06050a 72%) 22%); -webkit-backdrop-filter: none; backdrop-filter: none }
-  .plan-screen { width: calc(var(--c) * 14) } .s { height: calc(var(--c) - 2px) } .plan-say { margin: 12px 0 14px } .seat-id { font-size: 36px } .row > i { left: 2px }
+  .plan-screen { width: calc(var(--c) * 14) } .s { height: calc(var(--c) - 2px) } .plan-say { margin: 12px 0 14px } .seat-id { font-size: 36px } .row > i { left: calc(50% - var(--c) * 7 - 15px) }
 }
-@media (max-height: 700px) and (min-width: 860px) { .plan { --c: 20px; padding: 14px 20px 18px } .plan-say { margin: 9px 0 11px } .plan .btn { min-height: 50px } }
+@media (max-height: 700px) and (min-aspect-ratio: 5/4) { .film h2 { top: 90px; font-size: 30px } .plan { --c: 20px; padding: 14px 20px 18px } .plan-say { margin: 9px 0 11px } .plan .btn { min-height: 50px } }
 
 /* ---------------------------------------------------------------- the ticket, for real */
 .end { background: var(--screen); color: var(--room) }
@@ -279,16 +283,17 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .bt-body a { pointer-events: none } .is-big .bt-body a { pointer-events: auto }
 @media (hover: hover) { .bt-body a:hover b { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .12em } }
 .bt-stub { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none } .bt-stub:active { cursor: grabbing } .bt-stub .tk-shape { pointer-events: auto }
-.bt-book { position: absolute; left: 24px; top: 24px; font-size: 18px; font-weight: 850; line-height: 1; opacity: var(--off, 1) }
+.bt-book { position: absolute; left: 24px; top: calc(var(--nh, 66px) / 2 - 9px); font-size: 18px; font-weight: 850; line-height: 1; opacity: var(--off, 1) }
+.no-book .bt-book { display: none }
 .bt-turn { position: absolute; left: calc(var(--sw) * .43); top: calc(var(--sh) / 2); display: grid; justify-items: center; gap: calc(var(--s1) * .07); transform: translate(-50%, -50%) rotate(-90deg) scale(var(--k, 1)); opacity: var(--on, 0); pointer-events: none }
 .bt-admit { white-space: nowrap; line-height: .74; height: var(--ah); display: flex; align-items: center } .bt-bar { fill: var(--ink); overflow: visible }
 .bt-pic { position: absolute; clip-path: inset(-300px -300px 0); pointer-events: none; z-index: 2 } .bt-rise { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end; transform: translateY(calc((1 - var(--up, 0)) * 104%)) }
 .bt-pic img { width: auto; max-width: none; flex: none; transform: translateY(var(--drop)) } .bt-pic.is-card { clip-path: none } .is-card .bt-rise { justify-content: flex-end; transform: rotate(calc(5deg * var(--up, 0))) scale(var(--up, 0)); transform-origin: 80% 100% } .is-card img { border-radius: 6px; box-shadow: 0 10px 24px rgb(0 0 0 / .3); translate: 0 -5% }
 .end-say { clip-path: inset(-10% 100% -10% 0); transition: clip-path .3s } .is-in .end-say { clip-path: inset(-10% -2% -10% 0); transition: clip-path .7s cubic-bezier(.3, 0, .1, 1) }
-.end-go { position: absolute; right: var(--gut); top: clamp(20px, 4.2vh, 40px); z-index: 3; min-width: 186px; opacity: 0; visibility: hidden; transform: translateY(-20px); transition: opacity .4s, transform .6s var(--ease), visibility 0s .4s, --b .3s, font-variation-settings .45s var(--ease), padding .45s var(--ease) } .is-in .end-go { opacity: 1; visibility: visible; transform: none; transition-delay: 0s }
-@media (max-width: 859px) {
+.end-go { position: absolute; right: var(--gut); top: clamp(20px, 4.2vh, 40px); z-index: 3; min-width: 186px; opacity: 0; pointer-events: none; transform: translateY(-20px); transition: opacity .4s, transform .6s var(--ease), --b .3s, font-variation-settings .45s var(--ease), padding .45s var(--ease) } .is-in .end-go { opacity: 1; pointer-events: auto; transform: none }
+@media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .end-say { left: 18px; right: 18px; top: max(22px, env(safe-area-inset-top)) } .end h2 { font-size: clamp(27px, 8.2vw, 40px) } .filled { font-size: 14px; line-height: 1.3; margin-top: 6px }
-  .bt-pic { z-index: -1 } .bt-book { display: none }
+  .bt-pic { z-index: -1 }
   .end-go { left: 18px; right: 18px; top: auto; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateY(20px) }
 }
 
@@ -302,8 +307,27 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .roll { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 26px; font-size: clamp(17px, 1.55vw, 23px); line-height: 1.2; align-self: center } .roll div { display: contents } .roll dt { text-align: right; font-weight: 420; opacity: .8 } .roll dd { font-weight: 720; margin: 0; white-space: nowrap }
 .fin-foot { display: flex; align-items: center; gap: 34px; font-size: 15px } .fin-foot nav { display: flex; gap: 22px; font-weight: 700; font-size: 17px } .fin-foot nav a { padding: 12px 0 } .fin-foot p { margin-right: auto; max-width: 34em; line-height: 1.35; opacity: .86 }
 @media (hover: hover) { .fin-foot nav a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px } }
-@media (max-width: 859px) {
+@media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .fin-in { padding: 84px 18px max(18px, env(safe-area-inset-bottom)) } .roll { font-size: 17px; gap: 11px 16px; grid-template-columns: auto auto }
   .fin-foot { flex-direction: column; align-items: stretch; gap: 14px } .fin-foot nav { justify-content: space-between; order: 1 } .fin-foot .btn { order: 2 } .fin-foot p { order: 3; font-size: 13.5px; margin: 0 }
   .giant { bottom: 47%; transform: translate(-50%, 50%); flex-direction: column; gap: 10px; padding: 0 } .giant span { justify-content: center; gap: 0; line-height: .74; padding: .03em 0 } .giant span i.x, .giant span:nth-child(n) i:nth-child(n) { font-variation-settings: inherit }
 }
+
+/* no WebGL: the picture still hangs in the room */
+.flat { position: absolute; left: 34%; top: 44%; transform: translate(-50%, -50%); height: 58%; border-radius: 6px; box-shadow: 0 0 120px var(--s-screen) } @media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) { .flat { left: 50%; top: 31%; height: 34% } }
+
+/* a phone on its side: the wide layout, packed tighter */
+@media (max-height: 519px) and (min-aspect-ratio: 5/4) {
+  :root { --gut: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
+  .tk { top: 8px } .btn { min-height: 42px; padding: 0 20px; font-size: 15px } .btn:hover { padding: 0 16px }
+  .hero .stick { min-height: 0 } .hero-band { gap: 16px; padding: 10px var(--gut) 14px } .hero h1 { font-size: 21px } .hero-pick, .hero-act { gap: 10px } .face { height: 44px; padding: 2px } .face-i { width: 38px; height: 38px } .pause { width: 38px; height: 38px }
+  .say { font-size: 14px; bottom: calc(var(--sb) + 26px); left: calc(var(--sx) + 20px) } .say-r .say { right: calc(var(--sx) + 20px) } .say small { margin-top: 4px; font-size: 12.5px }
+  .film h2 { top: 68px; font-size: 21px } .film-cap { bottom: 14px } .film-line { font-size: 14px; margin-top: 4px }
+  .big { top: 64px } .time-bar { bottom: 14px; gap: 12px } .time h2 { font-size: 20px } .slot { height: 48px; min-width: 74px; padding: 0 11px } .slot b { font-size: 17px } .time-bar .btn { padding: 0 18px; font-size: 15px }
+  .pin span { font-size: 12.5px; padding: 6px 10px 6px 21px; gap: 6px } .pin span::before { left: 8px; width: 7px; height: 7px; margin-top: -3.5px }
+  .seat h2 { font-size: 22px; bottom: 16px } .ar-t { font-size: 12.5px; padding: 6px 9px }
+  .plan { --c: 15px; bottom: 12px; padding: 10px 14px 12px; border-radius: 14px } .plan-say { margin: 5px 0 7px; min-height: 32px; gap: 10px } .seat-id { font-size: 26px } .verdict { font-size: 13px } .row > i { font-size: 10px; left: 3px } .here svg { width: 25px; height: 25px; margin: -12.5px } .plan .btn { min-height: 40px }
+  .end-say { top: 16px } .end h2 { font-size: 22px } .filled { font-size: 13px; margin-top: 2px } .end-go { top: 12px; min-width: 150px }
+  .fin-in { padding: 34px var(--gut) 14px; gap: 14px } .roll { font-size: 15px; gap: 4px 18px } .giant { bottom: 74px; font-size: min(30.6vw, 46svh) } .fin-foot { gap: 20px; font-size: 13px }
+}
+@media (max-height: 519px) and (min-aspect-ratio: 5/4) and (max-width: 759px) { .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .hero-pick { flex: 1; justify-content: space-between } .time h2 { font-size: 17px; max-width: 8em } .slot { min-width: 64px; padding: 0 9px } }

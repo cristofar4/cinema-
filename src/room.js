@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import gsap from 'gsap'
 import { makeStage } from './gl.js'
-import { calm, clamp, lerp, smooth, touch } from './util.js'
+import { calm, clamp, lerp, smooth, touch, isSmall } from './util.js'
 import { COLS, FRONT, HAT, PITCH, REGULARS, RISE, ROWS, SCREEN, STEP, code, place, taken } from './seats.js'
 
 // Light comes from one place, the picture. Three points across it stand in for a soft box.
@@ -143,7 +143,7 @@ export function makeRoom (canvas, { onFrame }) {
     S.from.copy(S.eye); S.to = eyeOf(id); S.t = 0; gsap.killTweensOf(S, 't')
     const d = S.from.distanceTo(S.to); gsap.to(S, { t: 1, duration: calm || quick ? 0 : clamp(0.55 + d * 0.09, 0.6, 1.5), ease: 'power3.inOut' }); if (calm || quick) S.eye.copy(S.to)
   }
-  function resize (s) { s.tall = s.w / s.h < 1.05 }
+  function resize (s) { s.tall = isSmall() || s.w / s.h < 1.05 }
   const look = new Vector3(); const pos = new Vector3(); const over = new Vector3(); const v = new Vector3()
   const project = (x, y, z) => { v.set(x, y, z).project(camera); return [(v.x * 0.5 + 0.5) * st.w, (0.5 - v.y * 0.5) * st.h, v.z] }
   function frame (s, time, dt) {
@@ -154,7 +154,7 @@ export function makeRoom (canvas, { onFrame }) {
     pos.lerpVectors(over, S.eye, a); pos.y += Math.sin(a * Math.PI) * 0.5
     look.set(lerp(1.4, S.eye.x * 0.12, a), lerp(1.6, lerp(3.55, 3.3, clamp((S.eye.z - 6) / 10, 0, 1)), a), lerp(3.6, 0, a))
     camera.position.copy(pos); camera.lookAt(look); camera.rotateY(-S.sx * 0.13); camera.rotateX(-S.sy * 0.07)
-    camera.fov = lerp(s.tall ? 66 : 52, s.tall ? clamp(2 * Math.atan(0.548 / camera.aspect) * 57.3, 50, 102) : 54, a)
+    camera.fov = lerp(s.tall ? 66 : 52, s.tall ? clamp(2 * Math.atan(0.548 / camera.aspect) * 57.3, 50, 102) : clamp(2 * Math.atan(0.86 / camera.aspect) * 57.3, 54, 70), a)
     camera.setViewOffset(s.w, s.h, s.tall ? 0 : s.w * S.shift * a, s.tall ? s.h * 0.17 * a : 0, s.w, s.h)
     camera.updateProjectionMatrix()
     // lights down, picture up

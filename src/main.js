@@ -39,6 +39,12 @@ document.addEventListener('click', e => {
   e.preventDefault(); glide(t); if (a.classList.contains('skip')) { t.tabIndex = -1; t.focus({ preventScroll: true }) }
 })
 
+// with the keyboard, the stage follows the focus
+document.addEventListener('focusin', e => {
+  const s = stages.find(q => q.el.contains(e.target)); if (!s || !e.target.matches(':focus-visible') || e.target.closest('.film-list.sr')) return
+  const from = s.top + s.len * Math.max(0, (parseFloat(s.el.dataset.land) || 0) - 0.08) - 2; if (scrollY < from || scrollY > s.top + s.len + 4) glide(s.el)
+})
+
 document.fonts.load('900 40px Anybody').then(() => document.fonts.ready).then(() => {
   const ticket = initTicket()
   const soft = f => { if (!store.film) world(f) }          // until something is chosen, the ticket takes the colour of whatever you look at

@@ -1,8 +1,7 @@
 import gsap from 'gsap'
-import { $, $$, el, clamp, calm, store, set, on, goTo, vary } from './util.js'
+import { $, $$, el, clamp, calm, store, set, on, goTo, hasGL, isSmall } from './util.js'
 import { FILMS, STARS, byId } from './data.js'
 import { stage } from './scroll.js'
-import { hasGL } from './gl.js'
 import { punches } from './paper.js'
 import { COLS, REGULARS, ROWS, SCREEN, code, measureSeat, taken, verdict } from './seats.js'
 
@@ -55,18 +54,24 @@ export function initSeat () {
   })
   go.addEventListener('click', () => { if (store.seat !== now) { set({ seat: now }); setTimeout(() => goTo('#ticket'), calm ? 0 : 620) } else goTo('#ticket') })
   on(p => { if (p.film) { f = byId(p.film); paint() } if ('seat' in p) label() })
-  const paint = () => { root.style.setProperty('--s-screen', f.screen); root.style.setProperty('--s-room', f.room); if (R) { R.S.stock = f.stock; R.film(f) } }
+  const flat = hasGL ? null : el('img', 'flat'); if (flat) { flat.alt = ''; canvas.replaceWith(flat) }
+  const paint = () => { if (flat) flat.src = `./img/poster/${f.id}.webp`; root.style.setProperty('--s-screen', f.screen); root.style.setProperty('--s-room', f.room); if (R) { R.S.stock = f.stock; R.film(f) } }
 
   // ---- measured in the room, drawn over it ------------------------------------------------------
-  const wedge = $('.ar-wedge', ar); const ln = $('.ar-line', ar); const la = $('.ar-m', root); const lb = $('.ar-a', root)
+  const wedge = $('.ar-wedge', ar); const ln = $('.ar-line', ar); const la = $('.ar-m', root); const lb = $('.ar-a', root); let half = 60
+  const title = $('h2', root); const clear = (x, y, w) => (!isSmall() && x - w < title.offsetLeft + title.offsetWidth + 12 ? Math.min(y, title.offsetTop - 26) : y)   // tags stay off the words
   function measure ({ a, project, eye }) {
     const show = clamp((a - 0.86) * 8, 0, 1); ar.style.opacity = show; la.style.opacity = lb.style.opacity = show; if (!show) return
     const w = SCREEN.w / 2; const y = SCREEN.y; const L = project(-w, y, SCREEN.bow); const Q = project(w, y, SCREEN.bow); const M = project(0, y, 0); const me = project(eye.x, eye.y - 0.62, eye.z - 1.25)
     wedge.setAttribute('d', `M${L[0].toFixed(1)} ${L[1].toFixed(1)}L${me[0].toFixed(1)} ${me[1].toFixed(1)}L${Q[0].toFixed(1)} ${Q[1].toFixed(1)}`); ln.setAttribute('d', `M${M[0].toFixed(1)} ${M[1].toFixed(1)}L${me[0].toFixed(1)} ${me[1].toFixed(1)}`)
-    const mx = (M[0] + me[0]) / 2; const my = (M[1] + me[1]) / 2; la.style.transform = `translate3d(${mx}px,${my}px,0) translate(-50%,-50%)`; la.textContent = numbers.metres.toFixed(1) + ' m'
-    const ax = (L[0] + me[0]) / 2; const ay = (L[1] + me[1]) / 2; lb.style.transform = `translate3d(${ax}px,${ay}px,0) translate(-50%,-50%)`; lb.textContent = Math.round(numbers.wide) + (root.clientWidth < 860 ? ' degrees' : ' degrees of film')
+    const mx = (M[0] + me[0]) / 2; const my = clear(mx, (M[1] + me[1]) / 2, 34); la.style.transform = `translate3d(${mx}px,${my}px,0) translate(-50%,-50%)`; la.textContent = numbers.metres.toFixed(1) + ' m'
+    const t = Math.round(numbers.wide) + (isSmall() ? ' degrees' : ' degrees of film'); if (lb.textContent !== t) { lb.textContent = t; half = lb.offsetWidth / 2 }
+    const ax = Math.max(L[0] * 0.7 + me[0] * 0.3, half + 10); const ay = clear(ax, L[1] * 0.7 + me[1] * 0.3, half); lb.style.transform = `translate3d(${ax}px,${ay}px,0) translate(-50%,-50%)`
   }
 
+  // the picture moves over for the plan
+  const plan = $('.plan', root); const aside = () => { if (R) R.S.shift = clamp((root.clientWidth - plan.offsetLeft) / root.clientWidth * 0.32, 0.085, 0.15) }
+  addEventListener('resize', aside)
   const S = stage(root, (p, enter, cover) => {
     last = { p, enter }; if (R) { R.S.p = calm ? 1 : p; R.S.enter = enter; R.st.on = enter > 0 && cover < 1 }
     root.style.setProperty('--in', clamp((p - 0.5) * 3.2, 0, 1)); stick.style.setProperty('--dim', cover * 0.6); stick.classList.toggle('is-in', p > 0.5)
@@ -74,7 +79,7 @@ export function initSeat () {
   async function load () {
     if (R || !hasGL) return
     const { makeRoom } = await import('./room.js')
-    R = makeRoom(canvas, { onFrame: measure }); R.S.shift = 0.085; R.S.stock = f.stock; R.S.p = last.p; R.sit(now, true); R.begin(); await R.film(f); R.st.on = last.enter > 0; canvas.classList.add('is-on')
+    R = makeRoom(canvas, { onFrame: measure }); aside(); R.S.stock = f.stock; R.S.p = last.p; R.sit(now, true); R.begin(); await R.film(f); R.st.on = last.enter > 0; canvas.classList.add('is-on')
   }
   choose(now, true); paint(); new ResizeObserver(() => put(true)).observe(map)
   return { load, S, choose, get c () { return R }, film: x => { if (!store.film && x !== f) { f = x; paint() } } }

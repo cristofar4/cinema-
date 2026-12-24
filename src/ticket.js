@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { $, $$, el, clamp, calm, touch, store, on, stretch, vary, goTo } from './util.js'
+import { $, $$, el, clamp, calm, touch, store, on, stretch, vary, goTo, isSmall, isLow } from './util.js'
 import { outline, punches, barcode } from './paper.js'
 import { byId } from './data.js'
 
@@ -17,9 +17,9 @@ export function initTicket () {
   // ---- measuring -------------------------------------------------------
   function layout () {
     const vw = document.documentElement.clientWidth
-    S.small = vw < 860
+    S.small = isSmall() || vw < 760; S.low = isLow()
     nav.classList.toggle('is-small', S.small)
-    S.W = S.small ? vw - 20 : Math.min(912, vw - 56); S.H = S.small ? 58 : 66; S.stub = S.small ? 78 : 146
+    S.W = S.small ? vw - 20 : Math.min(912, vw - 56); S.H = S.low ? 50 : S.small ? 58 : 66; S.stub = S.small ? 78 : 146
     nav.style.setProperty('--w', S.W + 'px'); nav.style.setProperty('--h', S.H + 'px'); nav.style.setProperty('--s', S.stub + 'px')
     const lw = S.small ? 92 : 134; const rest = S.W - S.stub - lw
     logo.style.width = lw + 'px'

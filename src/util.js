@@ -6,6 +6,11 @@ export const lerp = (a, b, t) => a + (b - a) * t
 export const smooth = t => t * t * (3 - 2 * t)
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 export const touch = matchMedia('(hover: none)').matches
+// Tall and narrow gets the phone layout. Anything wide gets the big one, even a phone on its side.
+const narrow = matchMedia('(max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10)')
+export const isSmall = () => narrow.matches
+export const isLow = () => !narrow.matches && innerHeight < 520
+export const hasGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()
 export const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n }
 export const asset = p => new URL(p, document.baseURI).href
 

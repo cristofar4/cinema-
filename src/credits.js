@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { $, $$, clamp, lerp, calm, touch, store, on, stretch, vary } from './util.js'
+import { $, $$, clamp, lerp, calm, touch, store, on, stretch, vary, isSmall } from './util.js'
 import { FILMS, byId } from './data.js'
 import { punches, outline } from './paper.js'
 
@@ -21,7 +21,7 @@ export function initCredits () {
     puff(0.1, 0.34, 0.52, '#c97b2c'); puff(-0.48, 0.12, 0.55, '#f3cf86'); puff(0.5, 0.06, 0.58, '#f6d796'); puff(0, -0.42, 0.62, '#ffeec4'); puff(-0.42, -0.02, 0.45, '#fff6dc'); puff(0.42, -0.1, 0.46, '#fff8e4'); puff(0.02, -0.5, 0.42, '#fffdf3'); x.restore()
   }
   function giant () { // one row on a wide screen, two on a phone, always the full measure
-    const small = root.clientWidth < 860; const w = root.clientWidth - (small ? 28 : 2 * parseFloat(getComputedStyle(root).getPropertyValue('--g')))
+    const small = isSmall(); const w = root.clientWidth - (small ? 28 : 2 * parseFloat(getComputedStyle(root).getPropertyValue('--g')))
     $$('.giant', root).forEach(g => [...g.children].forEach((r, n) => { if (!small) { r.style.fontSize = ''; r.style.fontVariationSettings = ''; return } const q = stretch(r.textContent, w, root.clientHeight * 0.3, n ? 430 : 900); r.style.fontSize = q.size + 'px'; vary(r, q.wdth, n ? 430 : 900) }))
   }
   let keep = []; const free = (a, b, m = 16) => !keep.some(k => a > k.l - m && a < k.r + m && b > k.t - m && b < k.b + m)

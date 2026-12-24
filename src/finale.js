@@ -1,7 +1,7 @@
 import gsap from 'gsap'
-import { $, el, clamp, lerp, smooth, calm, touch, store, set, on, goTo, stretch, vary } from './util.js'
+import { $, el, clamp, lerp, smooth, calm, touch, store, set, on, goTo, stretch, vary, isSmall, isLow } from './util.js'
 import { FILMS, byId, addMins } from './data.js'
-import { stage } from './scroll.js'
+import { stage, swell } from './scroll.js'
 import { outline, punches, barcode } from './paper.js'
 
 const KEYS = ['film', 'time', 'seat']; const FALL = { time: '19:40', seat: 'F7' }
@@ -14,6 +14,7 @@ export function initFinale ({ ticket }) {
   const shape = $('.tk-shape', body); const weave = $('.tk-weave', body); const marks = $('.tk-marks', body); const sShape = $('.tk-shape', stub); const sWeave = $('.tk-weave', stub)
   const pic = $('.bt-pic', bt); const img = $('img', pic); const h2 = $('h2', root); const note = $('.filled', root); const go = $('.end-go', root)
   const canvas = $('.crowd', root); const ctx = canvas.getContext('2d'); const rainC = $('.rain', root); const rx = rainC.getContext('2d')
+  const lipE = $('#end .lip')
   const S = { p: 0, enter: 0, cover: 0, t: 0, c: 0, on: false, small: false, torn: false, tear: 0, dx: 0, dy: 0, rot: 0, pop: 0, jump: 0, mid: 0 }
   let L = null; let E = []; let film = FILMS[0]
 
@@ -21,10 +22,10 @@ export function initFinale ({ ticket }) {
   const node = q => $(q, bt)
   const nTitle = node('[data-k=film] b'); const nTime = node('[data-k=time] b'); const nSeat = node('[data-k=seat] b'); const nDoors = node('.bt-doors b'); const nHome = node('.bt-home b')
   function layout () {
-    const vw = stick.clientWidth; const vh = stick.clientHeight; const small = S.small = vw < 860; const N = ticket.rect(); const nav = ticket.S
+    const vw = stick.clientWidth; const vh = stick.clientHeight; const small = S.small = isSmall(); const tight = isLow(); const N = ticket.rect(); const nav = ticket.S; const ns = nav.small
     const ch = small ? clamp(vh * 0.43, 230, vw * 1.1) : Math.min(vw * 0.93 * RATIO, vh * 0.64); const cw = ch / RATIO; const cy = vh - ch * 0.93; const hold = cy + ch * 0.245
     let w; let h; let s
-    if (small) { w = Math.min(vw - 26, 520); s = 74; h = clamp(hold - vh * 0.37, 200, 300) } else { w = Math.min(vw * 0.84, cw * 0.96, 1520); s = clamp(w * 0.165, 140, 205); h = Math.min(hold - Math.max(104, vh * 0.17), w * 0.335) }
+    if (small) { w = Math.min(vw - 26, 520); s = 74; h = clamp(hold - vh * 0.37, 200, 300) } else { w = Math.min(vw * 0.84, cw * 0.96, 1520); s = clamp(w * 0.165, tight ? 92 : 140, 205); h = Math.min(hold - Math.max(tight ? 62 : 104, vh * 0.17), w * 0.305) }
     const B = { x: (vw - w) / 2, y: hold - h, w, h, s }; const k = small ? h / 290 : h / 340; const pad = small ? 20 : 38 * k; const bw = w - s
     L = { vw, vh, N, B, k, ch, cw, cy, cx: (vw - cw) / 2 - (small ? cw * 0.03 : -cw * 0.008), hold }
     // the words
@@ -33,29 +34,29 @@ export function initFinale ({ ticket }) {
     const q = small ? stretch(v.film, bw - pad * 2, 72 * k, 900) : stretch(v.film, (bw - pad * 2) * (POP[film.id] ? POP[film.id][3] || 0.6 : 0.68), 156 * k, 900)
     const big = small ? 42 * k : 50 * k; const lab = small ? 13 : clamp(15 * k, 12.5, 17)
     nTitle.style.fontSize = q.size + 'px'; for (const n of [nTime, nSeat]) n.style.fontSize = big + 'px'; const low = small ? 25 * k : 33 * k; for (const n of [nDoors, nHome]) n.style.fontSize = low + 'px'
-    const f = i => (small ? { x: N.w - N.s - 50 + i * 17 } : { x: ticket.S.holes[KEYS[i]].x }); const fx = kk => (small ? 96 : parseFloat($(`#nav .tk-f[data-k=${kk}]`).style.left) + 18)
-    const nv = small ? { l: 13.7, b: 29.2, s: 15 } : { l: 17.2, b: 32.7, s: 16 }
+    const f = i => ({ x: nav.holes[KEYS[i]].x }); const fx = kk => (ns ? 96 : parseFloat($(`#nav .tk-f[data-k=${kk}]`).style.left) + 18)
+    const nv = ns ? { l: N.h / 2 - 15.3, b: N.h / 2 + 0.2, s: 15 } : { l: N.h / 2 - 15.8, b: N.h / 2 - 0.3, s: 16 }
     const mid = small ? 62 * k : 86 * k; const cols = small ? [0, (bw - pad) * 0.56] : [0, 172 * k, 278 * k, 384 * k]; const y2 = small ? 158 * k : h - pad * 0.78 - big; const ly = y2 - lab - 6 * k; const y3 = small ? y2 + big + 32 * k : y2 + (big - low) * 0.86
-    const lb = (sel, i, a, b, o = 1) => { const n = node(sel); n.style.fontSize = lab + 'px'; E.push({ n, a: { ...a, s: 11.5 / lab, o: small ? 0 : 0.74 }, b: { ...b, s: 1, o }, hop: 0.45 + i * 0.07 }) }
+    const lb = (sel, i, a, b, o = 1) => { const n = node(sel); n.style.fontSize = lab + 'px'; E.push({ n, a: { ...a, s: 11.5 / lab, o: ns ? 0 : 0.74 }, b: { ...b, s: 1, o }, hop: 0.45 + i * 0.07 }) }
     E = []
-    E.push({ n: nTitle, a: { x: fx('film'), y: nv.b, s: nv.s / q.size, o: 1 }, b: { x: pad - q.size * 0.03, y: mid + (small ? 0 : (156 * k - q.size) * 0.55), s: 1, o: 1 }, va: [small ? 84 : 78, 760], vb: [q.wdth, 900] })
-    E.push({ n: nTime, a: { x: fx('time'), y: nv.b, s: nv.s / big, o: small ? 0 : 1 }, b: { x: pad + cols[0], y: y2, s: 1, o: 1 }, va: [78, 760], vb: [small ? 88 : 92, 860], hop: 0.5 })
-    E.push({ n: nSeat, a: { x: fx('seat'), y: nv.b, s: nv.s / big, o: small ? 0 : 1 }, b: { x: pad + cols[1], y: y2, s: 1, o: 1 }, va: [78, 760], vb: [small ? 88 : 92, 860], hop: 0.6 })
+    E.push({ n: nTitle, a: { x: fx('film'), y: nv.b, s: nv.s / q.size, o: 1 }, b: { x: pad - q.size * 0.03, y: mid + (small ? 0 : (156 * k - q.size) * 0.55), s: 1, o: 1 }, va: [ns ? 84 : 78, 760], vb: [q.wdth, 900] })
+    E.push({ n: nTime, a: { x: fx('time'), y: nv.b, s: nv.s / big, o: ns ? 0 : 1 }, b: { x: pad + cols[0], y: y2, s: 1, o: 1 }, va: [78, 760], vb: [small ? 88 : 92, 860], hop: 0.5 })
+    E.push({ n: nSeat, a: { x: fx('seat'), y: nv.b, s: nv.s / big, o: ns ? 0 : 1 }, b: { x: pad + cols[1], y: y2, s: 1, o: 1 }, va: [78, 760], vb: [small ? 88 : 92, 860], hop: 0.6 })
     lb('[data-k=film] small', 0, { x: fx('film'), y: nv.l }, { x: pad, y: mid - 14 }, 0)
     lb('[data-k=time] small', 1, { x: fx('time'), y: nv.l }, { x: pad + cols[0], y: ly }); lb('[data-k=seat] small', 2, { x: fx('seat'), y: nv.l }, { x: pad + cols[1], y: ly })
     let order = 0.6; const late = (n, x, y, o = 1, at = 0) => { order += 0.03; E.push({ n, a: { x, y, s: 1, o: 0 }, b: { x, y, s: 1, o }, hop: at || order }) }
     late(nDoors, pad + (small ? 0 : cols[2]), y3); late(nHome, pad + (small ? cols[1] : cols[3]), y3)
     for (const [c, x] of [['.bt-doors small', small ? 0 : cols[2]], ['.bt-home small', small ? cols[1] : cols[3]]]) { const n = node(c); n.style.fontSize = lab + 'px'; late(n, pad + x, small ? y3 - lab - 5 * k : ly) }
-    const ls = small ? 22 : 33 * k; const logo = node('.bt-logo'); logo.style.fontSize = ls + 'px'; E.push({ n: logo, a: { x: small ? 17 : 25, y: N.h / 2 - (small ? 21 : 27) / 2, s: (small ? 21 : 27) / ls, o: 1 }, b: { x: pad, y: small ? 19 * k : 31 * k, s: 1, o: 1 } })
-    const hx = small ? pad + 98 : pad + 122 * k; const hr = small ? 8.5 : 14.5 * k; L.holes = KEYS.map((kk, i) => ({ k: kk, a: { x: f(i).x, y: N.h / 2, r: small ? 6 : 8.5 }, b: { x: hx + i * hr * 2.75, y: small ? 19 * k + ls * 0.5 : 31 * k + ls * 0.5, r: hr } }))
+    const ls = small ? 22 : 33 * k; const logo = node('.bt-logo'); logo.style.fontSize = ls + 'px'; E.push({ n: logo, a: { x: ns ? 17 : 25, y: N.h / 2 - (ns ? 21 : 27) / 2, s: (ns ? 21 : 27) / ls, o: 1 }, b: { x: pad, y: small ? 19 * k : 31 * k, s: 1, o: 1 } })
+    const hx = small ? pad + 98 : pad + 122 * k; const hr = small ? 8.5 : 14.5 * k; L.holes = KEYS.map((kk, i) => ({ k: kk, a: { x: f(i).x, y: N.h / 2, r: ns ? 6 : 8.5 }, b: { x: hx + i * hr * 2.75, y: small ? 19 * k + ls * 0.5 : 31 * k + ls * 0.5, r: hr } }))
     const where = node('.bt-where'); where.style.fontSize = lab + 1 + 'px'; where.style.display = small ? 'none' : ''; late(where, hx + hr * 7.4, 31 * k + (ls - lab) / 2, 0.86, 0.84)
     // the stub, measured from its own left edge
-    stub.style.setProperty('--s1', s + 'px')
+    stub.style.setProperty('--s1', s + 'px'); stub.style.setProperty('--nh', N.h + 'px'); stub.classList.toggle('no-book', ns)
     const ad = node('.bt-admit'); const room = h - 2 * (small ? 20 : pad * 0.8); const aq = stretch('ADMIT ONE', room, small ? 34 : s * 0.33, 900); ad.style.fontSize = aq.size + 'px'; vary(ad, aq.wdth); ad.style.setProperty('--ah', aq.size * 0.74 + 'px')
     const bar = node('.bt-bar'); const bh = small ? 18 : s * 0.24; bar.setAttribute('viewBox', `0 0 ${room} ${bh}`); bar.style.width = room + 'px'; bar.style.height = bh + 'px'; $('path', bar).setAttribute('d', barcode(room, bh, 11, small ? 1.6 : 2.1))
     // whoever is in it climbs out of the top
     const c = POP[film.id]; pic.classList.toggle('is-card', !c); const src = `./img/${c ? 'cast' : 'poster'}/${film.id}.webp`; if (img.getAttribute('src') !== src) img.src = src
-    const say = $('.end-say', root); const hh = small ? clamp(B.y - say.offsetTop - say.offsetHeight - 8, 90, 230) : h * (c ? c[0] : 0.98)
+    const say = $('.end-say', root); const hh = small ? clamp(B.y - say.offsetTop - say.offsetHeight - 8, 90, vh * 0.29) : h * (c ? c[0] : 0.98)
     pic.style.height = (small ? hh + 34 : hh) + 'px'; pic.style.width = (small ? bw : bw * 0.46) + 'px'; pic.style.left = (small ? s * 0.4 + (film.id === 'cantiq' ? 46 : 0) : bw - bw * 0.46 + (c ? c[1] * bw : -28 * k)) + 'px'; pic.style.top = (small ? 34 - hh : h - hh) + 'px'; img.style.height = (small ? hh + 34 : hh) + 'px'; pic.style.setProperty('--drop', (c && !small ? c[2] * 100 : 0) + '%')
     // the people
     const d = clamp(devicePixelRatio, 1, touch ? 2 : 1.6); canvas.width = vw * d; canvas.height = Math.ceil((ch * 1.12) * d); canvas.style.height = ch * 1.12 + 'px'; L.d = d
@@ -66,7 +67,8 @@ export function initFinale ({ ticket }) {
   // ---- drawing the ticket -------------------------------------------------------------------
   function draw () {
     if (!L) return
-    const t = S.t; const { N, B } = L; const w = lerp(N.w, B.w, t); const h = lerp(N.h, B.h, t); const s = lerp(N.s, B.s, t); const x = lerp(N.x, B.x, t) + S.mid * s / 2; const y = lerp(N.y, B.y, t)
+    const t = S.t; const { N, B } = L; const w = lerp(N.w, B.w, t); const h = lerp(N.h, B.h, t); const s = lerp(N.s, B.s, t); const leaf = calm ? 0 : Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI) * (S.small ? 0.6 : 1) // paper never falls straight
+    const x = lerp(N.x, B.x, t) + S.mid * s / 2 + leaf * L.vw * 0.03; const y = lerp(N.y, B.y, t)
     const bend = ticket.S.bend * lerp(1, 1.5, t); const f = q => bend * (1 - (2 * q / w - 1) ** 2); const dv = q => -4 * bend / w * (2 * q / w - 1)
     const sm = S.small; const n1 = Math.round(lerp(sm ? 4 : 5, sm ? 13 : 12, t)); const n2 = Math.round(lerp(sm ? 7 : 8, sm ? 22 : 24, t)); const teeth = { n: n1, r: lerp(4, sm ? 5.6 : 8, t) }; const perf = { n: n2, r: lerp(1.9, sm ? 2.8 : 3.7, t), sharp: true }; const corner = lerp(7, sm ? 10 : 15, t)
     let d = outline({ x1: w - s, y1: h, left: teeth, right: perf, corner, bend, W: w }); let m = ''
@@ -80,7 +82,7 @@ export function initFinale ({ ticket }) {
       if (o.va) vary(o.n, lerp(o.va[0], o.vb[0], far), Math.round(lerp(o.va[1], o.vb[1], far)))
     }
     const lift = held()
-    S.rot = lerp(0, S.small ? -2.4 : -2, t) + lift.a * t
+    S.rot = lerp(0, S.small ? -2.4 : -2, t) + lift.a * t - leaf * 5.5
     bt.style.transform = `translate3d(${x.toFixed(2)}px,${(y + lift.y * t).toFixed(2)}px,0) rotate(${S.rot.toFixed(3)}deg)`; bt.style.transformOrigin = `${(w / 2).toFixed(1)}px ${h.toFixed(1)}px`
     // tearing opens the perforation from the top, then the stub is yours
     const u = S.tear; stub.style.transformOrigin = `0 ${h}px`; stub.style.transform = `translate3d(${(w - s + S.dx).toFixed(2)}px,${S.dy.toFixed(2)}px,0) rotate(${(u * 15 + (S.spin || 0)).toFixed(2)}deg)`
@@ -99,7 +101,7 @@ export function initFinale ({ ticket }) {
     return loading
   }
   const nearest = i => { i = clamp(Math.round(i), 0, FRAMES - 1); for (let d = 0; d < FRAMES; d++) { if (shots[i - d]) return shots[i - d]; if (shots[i + d]) return shots[i + d] } }
-  const wave = { x: 2, a: 0 }; const hand = { x: 0.5, tx: 0.5, a: 0, ta: 0 }; let time = 0; let clock = 0
+  const wave = { x: 2, a: 0 }; const hand = { x: 0.5, tx: 0.5, a: 0, ta: 0 }; let time = 0; let head = 0; let dir = 1
   const lift = u => { const g = (c, w) => Math.exp(-(((u - c) / w) ** 2)); return Math.sin(time * 2.1 + u * 8) * 0.007 + hand.a * 0.055 * g(hand.x, 0.075) + wave.a * 0.085 * g(wave.x, 0.1) + S.jump * 0.05 }
   function held () { // the ticket rests on whoever stands under it
     if (!L || S.t < 0.05) return { y: 0, a: 0 }
@@ -107,11 +109,16 @@ export function initFinale ({ ticket }) {
     for (let i = 0; i <= 8; i++) { const v = lift(u(L.B.x + L.B.w * i / 8)); if (i < 4) a += v / 4; if (i > 4) b += v / 4; n += v / 9 }
     return { y: -n * L.ch, a: clamp((a - b) * L.ch / (L.B.w * 0.55) * 57.3, -5, 5) }
   }
+  function play (dt) { // arms go up with the crowd; once they hold the ticket, the film runs back and forth
+    if (calm) { head = 5; return }
+    if (S.t > 0.93 && S.c > 0.995) { head += dir * dt * (15 + S.jump * 14); if (head > (S.small ? 57 : 24)) dir = -1; else if (head < 7) dir = 1 } else head = lerp(head, S.c * (4.4 + Math.sin(time * 4.6) * 1.5), 1 - Math.exp(-dt * 9))
+  }
   function people () {
     if (!L) return
+    canvas.style.transform = S.enter < 0.999 ? `translate3d(0,${(-(1 - S.enter) * L.vh).toFixed(1)}px,0)` : ''   // they stand on the floor of the window, not of the section
     const { d, vw, ch, cw, cx } = L; const H = ch * 1.12; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, vw, H)
     if (S.c < 0.004) return
-    const a0 = S.small ? 22 : 7; const span = S.small ? 35 : 17; const idle = a0 + Math.abs(((clock * (15 + S.jump * 14)) % (span * 2)) - span); const fr = nearest(S.c < 0.995 ? lerp(0, a0, S.c) : idle); if (!fr) return
+    const fr = nearest(head); if (!fr) return
     const n = Math.ceil(Math.min(cw, vw) / 20); const x0 = Math.max(0, cx); const x1 = Math.min(vw, cx + cw); const y0 = ch * 0.19 + (1 - S.c) * ch * 1.02
     const sw = fr.naturalWidth / cw; ctx.imageSmoothingQuality = 'high'
     for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n; const b = x0 + (x1 - x0) * (i + 1) / n + 0.6; const u = ((a + b) / 2 - cx) / cw; ctx.drawImage(fr, (a - cx) * sw, 0, Math.min((b - a) * sw, fr.naturalWidth - (a - cx) * sw), fr.naturalHeight, a, y0 - lift(u) * ch, b - a, ch * 1.0) }
@@ -180,20 +187,21 @@ export function initFinale ({ ticket }) {
   const st = stage(root, (p, enter, cover) => {
     S.p = p; S.enter = enter; S.cover = cover; S.on = enter > 0 && cover < 1; stick.style.setProperty('--dim', cover * 0.75)
     if (cover > 0) ticket.hide(true)
+    swell(lipE, cover)
     if (enter > 0) load(); if (enter > 0.6 && !S.met) { S.met = true; fill() } if (!enter) S.met = false
     if (enter < 0.999) { S.t = S.want = 0; bt.style.visibility = 'hidden'; ticket.hide(false) }
   })
   gsap.ticker.add((_, ms) => {
     if (!S.on) return
-    const dt = Math.min(ms, 50) / 1000; time += dt; clock += dt
+    const dt = Math.min(ms, 50) / 1000; if (!calm) time += dt
     const want = S.enter < 0.999 ? 0 : smooth(clamp(S.p / 0.62, 0, 1)); const k = calm ? 1 : 1 - Math.exp(-dt * 5.5)
-    S.t = Math.abs(want - S.t) < 0.0008 ? want : lerp(S.t, want, k); const wc = clamp((S.enter - 0.55) / 0.45, 0, 1) * 0.3 + (S.enter < 0.999 ? 0 : 0.7 * smooth(clamp(S.p / 0.5, 0, 1))); S.c = Math.abs(wc - S.c) < 0.0008 ? wc : lerp(S.c, wc, k * 0.9)
+    S.t = Math.abs(want - S.t) < 0.0008 ? want : lerp(S.t, want, k); const wc = S.enter ** 0.7 * 0.62 + (S.enter < 0.999 ? 0 : 0.38 * smooth(clamp(S.p / 0.5, 0, 1))); S.c = Math.abs(wc - S.c) < 0.0008 ? wc : lerp(S.c, wc, k * 0.9)
     const showing = S.enter >= 0.999 && (S.t > 0.0005 || want > 0); ticket.hide(showing || S.cover > 0); bt.style.visibility = showing ? 'visible' : 'hidden'; bt.classList.toggle('is-big', S.t > 0.9)
     const up = S.t > 0.86; if (up !== S.up) { S.up = up; gsap.to(S, { pop: up ? 1 : 0, duration: calm ? 0 : up ? 0.9 : 0.3, ease: up ? 'back.out(1.6)' : 'power2.in' }); stick.classList.toggle('is-in', up) } else if (up && !S.pop && !gsap.isTweening(S)) gsap.to(S, { pop: 1, duration: calm ? 0 : 0.9, ease: 'back.out(1.6)' })
     hand.x = lerp(hand.x, hand.tx, 0.12); hand.a = lerp(hand.a, hand.ta, 0.1)
     // it lifts a corner now and then, so you know it can be torn
     if (up && !S.torn && !drag && !calm && (peel += dt) > 3.4) { peel = 0; gsap.timeline().to(S, { tear: 0.3, duration: 0.3, ease: 'power2.out' }).to(S, { tear: 0, duration: 0.8, ease: 'elastic.out(1,0.35)' }) }
-    if (S.cover < 1) { draw(); people(); fall(dt) }
+    if (S.cover < 1) { draw(); play(dt); people(); fall(dt) }
   })
   film = byId(store.film) || FILMS[0]; layout(); addEventListener('resize', layout); img.addEventListener('load', () => { bt.classList.add('has-pic') })
   return { S, st, load, layout, rip, whole, film: f => { if (!store.film) { film = f; layout() } } }

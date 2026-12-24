@@ -1,8 +1,7 @@
 import gsap from 'gsap'
-import { $, $$, el, clamp, calm, store, set, on, goTo, stretch, vary } from './util.js'
+import { $, $$, el, clamp, calm, store, set, on, goTo, stretch, vary, hasGL, isSmall, isLow } from './util.js'
 import { FILMS, TIMES, byId, addMins } from './data.js'
 import { stage } from './scroll.js'
-import { hasGL } from './gl.js'
 
 export function initTime ({ film }) {
   const root = $('#time'); const stick = $('.stick', root); const canvas = $('canvas', root); const bigs = $$('.big', root); const box = $('.times', root); const go = $('.time-go', root); const live = $('.time-live', root)
@@ -20,7 +19,7 @@ export function initTime ({ film }) {
   const varyBig = v => bigs.forEach(b => vary(b, v))
   let wd = 100
   const fitBig = (text, live) => {
-    const vw = root.clientWidth; const small = vw < 860; const q = stretch(text, vw * (small ? 0.94 : 0.93), Math.min(stick.clientHeight * (small ? 0.3 : 0.65), vw * 0.5))
+    const vw = root.clientWidth; const small = isSmall(); const q = stretch(text, vw * (small ? 0.94 : 0.93), Math.min(stick.clientHeight * (small ? 0.3 : isLow() ? 0.58 : 0.65), vw * 0.5))
     bigs.forEach(b => { b.style.fontSize = q.size + 'px' }); const o = { v: live ? Math.max(50, q.wdth * 0.62) : wd }
     if (!live || calm) { wd = q.wdth; varyBig(wd) } else gsap.to(o, { v: q.wdth, duration: 1.1, ease: 'expo.out', onUpdate: () => { wd = o.v; varyBig(wd) } })
   }
@@ -35,7 +34,7 @@ export function initTime ({ film }) {
 
   const wide = []
   function labels () {
-    const t = now.id; const rows = [[addMins(t, -20), 'Doors'], [t, 'The film. No adverts.'], [addMins(t, Math.round(f.mins * 0.44)), f.mid], [addMins(t, f.mins), 'Home time']]
+    const t = now.id; const rows = [[addMins(t, -20), 'Doors'], [t, isSmall() ? 'The film' : 'The film. No adverts.'], [addMins(t, Math.round(f.mins * 0.44)), f.mid], [addMins(t, f.mins), 'Home time']]
     rows.forEach(([a, b], i) => { $('b', pins[i]).textContent = a; $('em', pins[i]).textContent = b; wide[i] = 0 })
     live.textContent = `${f.title} at ${t}. Doors ${rows[0][0]}, ends ${rows[3][0]}.`
     go.textContent = store.time === t ? 'Now, a seat' : `Take the ${t}`
@@ -57,10 +56,12 @@ export function initTime ({ film }) {
   async function load () {
     if (C || !hasGL) return
     const { makeStrip } = await import('./strip.js'); FILMS.forEach(x => { x.wall ||= x.screen })
+    const bar = $('.time-bar', root)
     C = makeStrip(canvas, {
+      floor: () => bar.offsetTop,
       onPins (pts, e, tall) {
         pts.forEach(([x, y], i) => {
-          const h = tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]; const n = pins[i]; const vw = root.clientWidth; const show = (tall && i === 3) || x < 6 || x > vw - 6 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1); const tag = n.lastElementChild; const w = wide[i] ||= tag.offsetWidth
+          const h = (tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]) * Math.min(1, stick.clientHeight / 780); const n = pins[i]; const vw = root.clientWidth; const show = (tall && i === 3) || x < 6 || x > vw - 6 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1); const tag = n.lastElementChild; const w = wide[i] ||= tag.offsetWidth
           const want = i === 3 ? 19 - w : -19; tag.style.transform = `translateX(${(clamp(x + want, 10, vw - w - 10) - x - want).toFixed(1)}px)`
           n.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; n.style.setProperty('--h', h * show + 'px'); n.style.opacity = show
         })
@@ -69,6 +70,6 @@ export function initTime ({ film }) {
     C.S.p = last.p; C.S.enter = last.enter; C.sky(now.sky); await C.film(f); canvas.classList.add('is-on')
   }
   root.style.setProperty('--sky', now.sky)
-  fitBig(now.id); show(now); addEventListener('resize', () => fitBig(now.id))
+  fitBig(now.id); show(now); addEventListener('resize', () => { fitBig(now.id); labels() })
   return { load, S, get c () { return C }, film: x => { if (!store.film && x !== f) { f = x; labels(); C?.film(f) } } }
 }

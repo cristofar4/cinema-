@@ -19,4 +19,3 @@ export function makeStage (canvas, { fov = 32, near = 0.1, far = 60, alpha = tru
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); st.lost = true }); canvas.addEventListener('webglcontextrestored', () => { st.lost = false; st.dirty = true })
   return st
 }
-export const hasGL = (() => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2') } catch { return false } })()

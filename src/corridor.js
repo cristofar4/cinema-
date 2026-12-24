@@ -1,7 +1,7 @@
 import { BoxGeometry, CanvasTexture, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, LinearMipmapLinearFilter } from 'three'
 import gsap from 'gsap'
 import { makeStage } from './gl.js'
-import { clamp, lerp, smooth, calm, touch } from './util.js'
+import { clamp, lerp, smooth, calm, touch, isSmall } from './util.js'
 
 const H = 3; const W = 2.279; const T = 0.17; const GAP = 0.74
 
@@ -27,7 +27,7 @@ function spine (f, aniso) {
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = aniso; return t
 }
 
-export function makeCorridor (canvas, films, { onFocus, onHover, onPress }) {
+export function makeCorridor (canvas, films, { onFocus, onHover, onPress, edges }) {
   const n = films.length
   const S = { f: 0, enter: 0, px: 0, py: 0, sx: 0, sy: 0, hover: -1, tap: 0, stampAt: -1 }
   const st = makeStage(canvas, { fov: 32, frame, resize })
@@ -61,9 +61,10 @@ export function makeCorridor (canvas, films, { onFocus, onHover, onPress }) {
 
   function resize (s) {
     // wide: posters take 63% of the height. tall: the open poster fits the width.
-    const tall = s.w / s.h < 0.9; const vis = Math.max(tall ? 4.6 : 4.92, (tall ? 2.86 : 3.5) / (s.w / s.h))
+    const tall = isSmall() || s.w / s.h < 0.9; const [under, over] = edges()                // the row stands between the title and the caption
+    s.foot = Math.min(tall ? 0.716 : 0.832, (over - (tall ? 12 : 8)) / s.h)                  // where the floor line sits, as a share of the height
+    const vis = Math.max(tall ? 4.6 : 4.92, (tall ? 2.86 : 3.5) / (s.w / s.h), 3.1 * s.h / (s.foot * s.h - under - (tall ? 16 : 8)))
     s.dist = vis / 2 / Math.tan(s.camera.fov * Math.PI / 360); s.vis = vis
-    s.foot = tall ? 0.716 : 0.832                                  // where the floor line sits, as a share of the height
   }
 
   const ray = new Raycaster(); const mouse = new Vector2()

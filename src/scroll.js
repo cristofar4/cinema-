@@ -6,7 +6,8 @@ import { clamp } from './util.js'
 const list = []
 let vh = 1; let y = -1; let max = 1
 export const stages = list
-export function stage (el, fn) { const s = { el, fn, id: el.id, top: 0, len: 0 }; list.push(s); return s }
+export const swell = (lip, t) => { if (lip) lip.style.transform = `scaleY(${(0.3 + 0.7 * clamp(t * 6, 0, 1)).toFixed(3)})` }
+export function stage (el, fn) { const s = { el, fn, id: el.id, top: 0, len: 0, lip: el.querySelector('.lip') }; list.push(s); return s }
 export function measure () {
   vh = document.querySelector('.stick').offsetHeight
   for (const s of list) { s.top = s.el.offsetTop; s.len = Math.max(0, s.el.offsetHeight - 2 * vh) }
@@ -25,7 +26,7 @@ export function start (cb) {
     for (const s of list) {
       const enter = clamp((y - s.top + vh) / vh, 0, 1); const cover = clamp((y - s.top - s.len) / vh, 0, 1); const p = s.len ? clamp((y - s.top) / s.len, 0, 1) : +(y >= s.top)
       if (enter > 0.52) here = s.id
-      const k = `${enter}|${p}|${cover}`; if (k !== s.k) { s.k = k; s.fn(p, enter, cover) }
+      const k = `${enter}|${p}|${cover}`; if (k !== s.k) { s.k = k; swell(s.lip, enter); s.fn(p, enter, cover) }
     }
     onTick(here, y)
   })

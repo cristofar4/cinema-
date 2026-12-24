@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, Mesh, RepeatWrapping, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three'
 import gsap from 'gsap'
 import { makeStage } from './gl.js'
-import { calm, clamp, lerp, stretch, touch } from './util.js'
+import { calm, clamp, lerp, touch, isSmall } from './util.js'
 
 const SEG = 300; const LEN = 22; const T0 = 9.6; const LOOP = 5.4; const TALL = 1.36
 const FW = 504; const FH = 500; const FRAMES = 8                          // one frame on the texture
@@ -70,7 +70,7 @@ async function print (cv, f) {
   x.globalCompositeOperation = 'source-over'
 }
 
-export function makeStrip (canvas, { onPins }) {
+export function makeStrip (canvas, { onPins, floor }) {
   const S = { p: 0, enter: 0, px: 0, py: 0, sx: 0, sy: 0, jog: 0 }
   const st = makeStage(canvas, { fov: 30, frame, resize })
   const { scene, camera, renderer } = st
@@ -104,11 +104,18 @@ export function makeStrip (canvas, { onPins }) {
     }
     pos.needsUpdate = nor.needsUpdate = true
   }
-  const WIDE = [T0 - 4.02, T0 - 2.62, T0 - 0.95, T0 + LOOP + 1.66]; const TALLP = [T0 - 2.05, T0 - 1.02, T0 - 0.02, T0 + LOOP + 1.4]; const v = new Vector3() // the last one hangs underneath
+  const WIDE = [T0 - 4.02, T0 - 2.62, T0 - 0.95, T0 + LOOP + 1.66]; const TALLP = [T0 - 2.05, T0 - 0.8, T0 + 0.36, T0 + LOOP + 1.4]; const v = new Vector3() // the last one hangs underneath
 
   function resize (s) {
-    s.tall = s.w / s.h < 0.9; const vis = s.tall ? 6.8 : Math.max(5.7, 8.1 / (s.w / s.h)); s.vis = vis
+    s.tall = isSmall() || s.w / s.h < 0.9; const low = floor(); const vis = s.tall ? 6.8 * clamp(0.63 / ((low - 90) / s.h), 1, 1.3) : Math.max(5.7, 8.1 / (s.w / s.h)); s.vis = vis; s.lift = 0
     camera.position.set(0, 0, vis / 2 / Math.tan(camera.fov * Math.PI / 360)); camera.lookAt(0, 0, 0)
+    // the film slopes down to the left: keep that end off the words
+    camera.updateMatrixWorld(); bend(0); place(s, 1); let deep = 0
+    for (const r of rows) { v.set(r[0] - r[3], r[1] - r[4], r[2] - r[5]).applyMatrix4(g.matrixWorld).project(camera); if (v.x > -1.02 && v.x < (s.tall ? 0 : -0.4)) deep = Math.max(deep, (0.5 - v.y * 0.5) * s.h) }
+    s.lift = clamp((deep - low + (s.tall ? 14 : 8)) / s.h * vis, 0, 0.8)
+  }
+  function place (s, e) {
+    g.rotation.set(S.sy * 0.1, S.sx * 0.2, s.tall ? 0.38 : 0); g.position.set((1 - e) * -7 + (s.tall ? -0.95 : 0), (s.tall ? -0.13 : -0.12) + (s.lift || 0) + (1 - e) * -1.6, s.tall ? -0.4 : 0); g.updateMatrixWorld()
   }
   let clock = 0
   function frame (s, time, dt) {
@@ -116,8 +123,7 @@ export function makeStrip (canvas, { onPins }) {
     if (!calm) clock += dt
     bend(clock); const e = 1 - (1 - S.enter) ** 3
     u.off.value = -(S.p * 0.62 + (1 - e) * 0.9 + S.jog + clock * 0.006)
-    g.rotation.set(S.sy * 0.1, S.sx * 0.2, s.tall ? 0.38 : 0); g.position.set((1 - e) * -7 + (s.tall ? -0.95 : 0), (s.tall ? -0.13 : -0.12) + (1 - e) * -1.6, s.tall ? -0.4 : 0)
-    g.updateMatrixWorld()
+    place(s, e)
     onPins((s.tall ? TALLP : WIDE).map((t, n) => { const i = t / LEN * SEG; const a = rows[Math.floor(i)]; const b = rows[Math.floor(i) + 1]; const q = i % 1; const e = n === 3 ? -1 : 1; v.set(lerp(a[0], b[0], q) + a[3] * e, lerp(a[1], b[1], q) + a[4] * e, lerp(a[2], b[2], q) + a[5] * e).applyMatrix4(g.matrixWorld).project(camera); return [(v.x * 0.5 + 0.5) * s.w, (0.5 - v.y * 0.5) * s.h] }), e, s.tall)
     s.dirty = true
   }

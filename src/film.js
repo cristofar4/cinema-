@@ -1,8 +1,7 @@
 import gsap from 'gsap'
-import { $, el, clamp, calm, mix, set, store, on, goTo, stretch, vary } from './util.js'
+import { $, el, clamp, calm, mix, set, store, on, goTo, stretch, vary, hasGL, isSmall, isLow } from './util.js'
 import { FILMS, byId, runtime } from './data.js'
 import { stage, viewH } from './scroll.js'
-import { hasGL } from './gl.js'
 import { glide } from './main.js'
 
 const ORDER = ['spider', 'gajah', 'baymax', 'satay', 'monkey', 'cat', 'cantiq', 'xatra', 'carbon', 'dark', 'jessy', 'sword']
@@ -14,8 +13,8 @@ export function initFilm ({ onWorld }) {
   let C = null; let at = -1; let last = { p: 0, enter: 0 }; const N = films.length - 1
 
   films.forEach((f, i) => {
-    const li = el('li', '', `<button type="button"><img src="./img/poster/${f.id}.webp" alt="" loading="lazy" width="395" height="520"><span><b>${f.title}</b>${f.line}</span></button>`)
-    li.firstChild.addEventListener('click', () => { if (C) go(i); else choose(i) }); list.append(li)
+    const li = el('li', '', `<button type="button"><img src="./img/poster/${f.id}.webp" alt="" loading="lazy" width="395" height="520"><span><b>${f.title}.</b> ${f.line}</span></button>`)
+    li.firstChild.addEventListener('click', () => { if (C && i !== at) go(i); else choose(i) }); li.firstChild.addEventListener('focus', () => { if (C && li.firstChild.matches(':focus-visible')) go(i) }); list.append(li)
   })
   if (!hasGL) root.classList.add('no-gl'); else list.classList.add('sr')
 
@@ -28,8 +27,8 @@ export function initFilm ({ onWorld }) {
   function caption (i) {
     if (i === at) return
     const first = at < 0; at = i; const f = films[i]
-    const w = Math.min(root.clientWidth * (root.clientWidth < 860 ? 0.88 : 0.34), 520)
-    const fill = () => { name.textContent = f.title; const q = stretch(f.title, w, root.clientWidth < 860 ? 34 : 46, 880); vary(name, Math.min(q.wdth, 132), 880); name.style.fontSize = Math.min(q.size, root.clientWidth < 860 ? 34 : 46) + 'px'; line.innerHTML = `${f.line} <span>${runtime(f.mins)}, ${f.note}</span>`; label() }
+    const w = Math.min(root.clientWidth * (isSmall() ? 0.88 : 0.34), 520); const most = isSmall() ? 34 : isLow() ? 28 : 46
+    const fill = () => { name.textContent = f.title; const q = stretch(f.title, w, most, 880); vary(name, Math.min(q.wdth, 132), 880); name.style.fontSize = Math.min(q.size, most) + 'px'; line.innerHTML = `${f.line} <span>${runtime(f.mins)}, ${f.note}</span>`; label() }
     if (first || calm) return fill()
     gsap.timeline().to([name, line], { yPercent: -40, autoAlpha: 0, duration: 0.14, ease: 'power2.in' }).add(fill).fromTo([name, line], { yPercent: 50, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.42, ease: 'expo.out', stagger: 0.05 })
     onWorld(f)
@@ -56,7 +55,9 @@ export function initFilm ({ onWorld }) {
   async function load () {
     if (C || !hasGL) return
     const { makeCorridor } = await import('./corridor.js')
+    const title = $('h2', root)
     C = makeCorridor(canvas, films, {
+      edges: () => [title.offsetTop + title.offsetHeight, cap.offsetTop],
       onFocus: (i, bg, a, b, t) => { paint(films[a], films[b], t); if (i >= 0) caption(i) },
       onHover: i => { stick.style.cursor = i >= 0 ? 'pointer' : '' },
       onPress: i => { if (i === at) choose(i); else go(i) }
