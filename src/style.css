@@ -141,6 +141,11 @@ h1, h2, h3 { font-weight: 850; line-height: .98; letter-spacing: -.012em; text-w
 
 @media (min-width: 1341px) and (max-width: 1439px) { .hero-band { gap: 22px } .hero-pick { gap: 12px } .hero-act .btn { padding: 0 25px } }
 @media (max-width: 1340px) and (min-width: 860px), (max-width: 1340px) and (min-aspect-ratio: 5/4) { .face-t { display: none } .hero-pick { gap: 14px } .face-i { width: 46px; height: 46px } .face { height: 54px } }
+/* small laptop windows and tablets on their side */
+@media (max-width: 1060px) and (min-width: 860px) and (min-height: 520px) and (min-aspect-ratio: 9/10), (max-width: 1060px) and (min-height: 520px) and (min-aspect-ratio: 5/4) {
+  .hero-band { gap: 16px } .hero h1 { font-size: 25px } .hero-pick, .hero-act { gap: 10px } .roster { gap: 0 } .face-i { width: 41px; height: 41px } .face { height: 48px; padding: 3px } .hero-act .btn { padding: 0 20px; font-size: 15.5px }
+  .say { font-size: 14.5px } .say span { max-width: 11em; font-variation-settings: 'wdth' 84 } .say-r .say span { margin-left: auto }
+}
 @media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .hero-band { flex-direction: column; align-items: stretch; gap: 14px; padding: max(14px, 3.4vw) 16px max(18px, env(safe-area-inset-bottom)) }
   .hero h1 { font-size: clamp(27px, 8.2vw, 40px); max-width: none }
@@ -210,7 +215,7 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
   -webkit-mask: radial-gradient(circle var(--r) at 0 50%, #0000 94%, #000) 0 0 / 51% 8.25px repeat-y, radial-gradient(circle var(--r) at 100% 50%, #0000 94%, #000) 100% 0 / 51% 8.25px repeat-y;
   mask: radial-gradient(circle var(--r) at 0 50%, #0000 94%, #000) 0 0 / 51% 8.25px repeat-y, radial-gradient(circle var(--r) at 100% 50%, #0000 94%, #000) 100% 0 / 51% 8.25px repeat-y }
 .slot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0 }
-.slot b { font-size: 22px; font-weight: 820; font-variation-settings: 'wdth' 80; transition: font-variation-settings .5s var(--ease) } .slot small { font-size: 13px; font-weight: 580; opacity: .88 }
+.slot b { font-size: 22px; font-weight: 820; font-variation-settings: 'wdth' 80; transition: font-variation-settings .5s var(--ease) } .slot small { font-size: 13px; font-weight: 580; opacity: .88; white-space: nowrap }
 .slot.on { background: var(--tink); color: var(--sky); transform: translateY(-9px) rotate(-3deg) } .slot.on b { font-variation-settings: 'wdth' 106 }
 .slot:has(:focus-visible) { box-shadow: inset 0 0 0 3px var(--stock) }
 @media (hover: hover) { .slot:not(.on):hover { transform: translateY(-3px); background: color-mix(in srgb, var(--tink) 27%, transparent) } }
