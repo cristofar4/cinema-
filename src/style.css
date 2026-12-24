@@ -305,11 +305,11 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .lit .giant { color: var(--screen) } .lit canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .fin-in { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: clamp(60px, 13vh, 130px) var(--gut) clamp(20px, 3.8vh, 40px); pointer-events: none } .fin-in :is(a, button) { pointer-events: auto }
 .roll { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 26px; font-size: clamp(17px, 1.55vw, 23px); line-height: 1.2; align-self: center } .roll div { display: contents } .roll dt { text-align: right; font-weight: 420; opacity: .8 } .roll dd { font-weight: 720; margin: 0; white-space: nowrap }
-.fin-foot { display: flex; align-items: center; gap: 34px; font-size: 15px } .fin-foot nav { display: flex; gap: 22px; font-weight: 700; font-size: 17px } .fin-foot nav a { padding: 12px 0 } .fin-foot p { margin-right: auto; max-width: 34em; line-height: 1.35; opacity: .86 }
+.fin-foot { display: flex; align-items: center; justify-content: space-between; gap: 34px } .fin-foot nav { display: flex; gap: 22px; font-weight: 700; font-size: 17px } .fin-foot nav a { padding: 12px 0 }
 @media (hover: hover) { .fin-foot nav a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px } }
 @media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .fin-in { padding: 84px 18px max(18px, env(safe-area-inset-bottom)) } .roll { font-size: 17px; gap: 11px 16px; grid-template-columns: auto auto }
-  .fin-foot { flex-direction: column; align-items: stretch; gap: 14px } .fin-foot nav { justify-content: space-between; order: 1 } .fin-foot .btn { order: 2 } .fin-foot p { order: 3; font-size: 13.5px; margin: 0 }
+  .fin-foot { flex-direction: column; align-items: stretch; gap: 14px } .fin-foot nav { justify-content: space-between }
   .giant { bottom: auto; top: 53%; transform: translate(-50%, -50%); flex-direction: column; gap: 10px; padding: 0 } .giant span { justify-content: center; gap: 0; line-height: .74; padding: .03em 0 } .giant span i.x, .giant span:nth-child(n) i:nth-child(n) { font-variation-settings: inherit }
 }
 
@@ -328,6 +328,6 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
   .seat h2 { font-size: 22px; bottom: 16px } .ar-t { font-size: 12.5px; padding: 6px 9px }
   .plan { --c: 15px; bottom: 12px; padding: 10px 14px 12px; border-radius: 14px } .plan-say { margin: 5px 0 7px; min-height: 32px; gap: 10px } .seat-id { font-size: 26px } .verdict { font-size: 13px } .row > i { font-size: 10px; left: 3px } .here svg { width: 25px; height: 25px; margin: -12.5px } .plan .btn { min-height: 40px }
   .end-say { top: 16px } .end h2 { font-size: 22px } .filled { font-size: 13px; margin-top: 2px } .end-go { top: 12px; min-width: 150px }
-  .fin-in { padding: 34px var(--gut) 14px; gap: 14px } .roll { font-size: 15px; gap: 4px 18px } .giant { bottom: 74px; font-size: min(30.6vw, 46svh) } .fin-foot { gap: 20px; font-size: 13px }
+  .fin-in { padding: 34px var(--gut) 14px; gap: 14px } .roll { font-size: 15px; gap: 4px 18px } .giant { bottom: 74px; font-size: min(30.6vw, 46svh) } .fin-foot { gap: 20px }
 }
 @media (max-height: 519px) and (min-aspect-ratio: 5/4) and (max-width: 759px) { .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .hero-pick { flex: 1; justify-content: space-between } .time h2 { font-size: 17px; max-width: 8em } .slot { min-width: 64px; padding: 0 9px } }

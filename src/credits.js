@@ -28,7 +28,7 @@ export function initCredits () {
   let keep = []; const free = (a, b, m = 16) => !keep.some(k => a > k.l - m && a < k.r + m && b > k.t - m && b < k.b + m)
   const spot = () => { let a; let b; let n = 0; do { a = rnd() * W; b = rnd() * H } while (!free(a, b) && ++n < 9); return n < 9 ? [a, b] : [-99, -99] }
   function floor () {
-    giant(); const rb = root.getBoundingClientRect(); keep = $$('.roll, .fin-foot nav, .fin-foot p', root).map(n => { const q = n.getBoundingClientRect(); return { l: q.left - rb.left, r: q.right - rb.left, t: q.top - rb.top, b: q.bottom - rb.top } })
+    giant(); const rb = root.getBoundingClientRect(); keep = $$('.roll, .fin-foot nav', root).map(n => { const q = n.getBoundingClientRect(); return { l: q.left - rb.left, r: q.right - rb.left, t: q.top - rb.top, b: q.bottom - rb.top } })
     W = root.clientWidth; H = root.clientHeight; const d = clamp(devicePixelRatio, 1, touch ? 1.5 : 1.5); cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); seed = 5
     const s = getComputedStyle(document.documentElement); const c = v => s.getPropertyValue(v).trim(); const k = clamp(W / 1440, 0.62, 1.2); const many = W * H / 1440 / 900
     const keys = ['film', 'time', 'seat']; const cols = [c('--stock'), c('--screen'), '#ffffff', c('--ink')]
