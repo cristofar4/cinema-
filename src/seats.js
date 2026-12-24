@@ -24,12 +24,14 @@ export function measureSeat (r, c) {
   const wide = (Math.atan2(half - eye.x, eye.z) + Math.atan2(half + eye.x, eye.z)) * 180 / Math.PI
   return { metres, wide }
 }
+const BEHIND = { D10: 'Behind Baymax. Cosy, but wide.', D11: 'Behind Baymax. Cosy, but wide.', F5: 'He will keep turning round to say hello.', E3: 'Mostly ears, from here.', C7: 'You will be in every selfie.', H12: 'Do not kick the seat in front.', I4: 'Really do not kick the seat in front.', F9: 'The gentleman in front is keeping his hat on.' }
 export function verdict (r, c) {
   const id = code(r, c); const side = Math.abs(c - 6.5)
   if (REGULARS[id]) return REGULARS[id].say
   if (id === HAT) return 'Taken. He is not removing the hat.'
   if (taken(id)) return 'Taken. They got here first.'
-  if (id === 'F9') return 'The gentleman in front is keeping his hat on.'
+  if (BEHIND[id]) return BEHIND[id]
+  if (r && taken(code(r - 1, c))) return 'There will be a head in it. A friendly one.'
   if (r === 0) return side < 3 ? 'You will count every pore.' : 'Front row, far end. Bring a neck.'
   if (side > 5.4) return r > 6 ? 'First out, last to know.' : 'Everyone will look slightly thinner.'
   if (r <= 2) return 'Close. You may get wet.'

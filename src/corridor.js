@@ -61,9 +61,9 @@ export function makeCorridor (canvas, films, { onFocus, onHover, onPress }) {
 
   function resize (s) {
     // wide: posters take 63% of the height. tall: the open poster fits the width.
-    const tall = s.w / s.h < 0.9; const vis = Math.max(tall ? 4.6 : 4.92, (tall ? 2.72 : 3.5) / (s.w / s.h))
+    const tall = s.w / s.h < 0.9; const vis = Math.max(tall ? 4.6 : 4.92, (tall ? 2.86 : 3.5) / (s.w / s.h))
     s.dist = vis / 2 / Math.tan(s.camera.fov * Math.PI / 360); s.vis = vis
-    s.foot = tall ? 0.7 : 0.832                                  // where the floor line sits, as a share of the height
+    s.foot = tall ? 0.716 : 0.832                                  // where the floor line sits, as a share of the height
   }
 
   const ray = new Raycaster(); const mouse = new Vector2()

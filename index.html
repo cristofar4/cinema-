@@ -88,9 +88,74 @@
       <p class="sr time-live" aria-live="polite"></p>
     </div>
   </section>
-  <section id="seat" class="sec" style="--len:1;background:#aaa"><div class="stick"></div></section>
-  <section id="ticket" class="sec" style="--len:1;background:#777"><div class="stick"></div></section>
+  <section id="seat" class="sec seat" aria-labelledby="seat-h" style="--len:1.5" data-land=".94">
+    <svg class="lip" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0Q50 18 100 0V10H0Z"/></svg>
+    <div class="stick">
+      <canvas aria-hidden="true"></canvas>
+      <svg class="ar" aria-hidden="true"><path class="ar-wedge"/><path class="ar-line"/></svg>
+      <span class="ar-t ar-m" aria-hidden="true"></span><span class="ar-t ar-a" aria-hidden="true"></span>
+      <h2 id="seat-h">Try the seat first.</h2>
+      <div class="plan">
+        <svg class="plan-screen" viewBox="0 0 300 20" aria-hidden="true"><path d="M3 16Q150-6 297 16"/></svg>
+        <div class="map-rows" role="group" aria-label="Seats in Screen One. Use the arrow keys to move."></div>
+        <div class="plan-say"><b class="seat-id"></b><p class="verdict" aria-live="polite"></p></div>
+        <button class="btn seat-go" type="button">I will sit here</button>
+      </div>
+    </div>
+  </section>
+  <section id="ticket" class="sec end" aria-labelledby="ticket-h" style="--len:1.5" data-land=".93">
+    <svg class="lip" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0Q50 18 100 0V10H0Z"/></svg>
+    <div class="stick">
+      <div class="end-say">
+        <h2 id="ticket-h" aria-live="polite">Look who got a ticket.</h2>
+        <p class="filled" hidden>You left some blanks, so we filled them in. Tap any of them to change it.</p>
+      </div>
+      <canvas class="crowd" aria-hidden="true"></canvas>
+      <div class="bt">
+        <div class="bt-pic"><div class="bt-rise"><img alt="" width="400" height="400"></div></div>
+        <div class="bt-body">
+          <svg class="tk-paper" aria-hidden="true"><path class="tk-shape"/><path class="tk-weave"/><path class="tk-marks"/></svg>
+          <span class="bt-logo tk-hush" aria-hidden="true"><i>H</i><i>U</i><i>S</i><i>H</i></span>
+          <span class="bt-where">Screen One, tonight</span>
+          <a href="#film" data-k="film"><small>Film</small><b></b></a>
+          <a href="#time" data-k="time"><small>Time</small><b></b></a>
+          <a href="#seat" data-k="seat"><small>Seat</small><b></b></a>
+          <span class="bt-doors"><small>Doors</small><b></b></span>
+          <span class="bt-home"><small>Home time</small><b></b></span>
+        </div>
+        <div class="bt-stub">
+          <svg class="tk-paper" aria-hidden="true"><path class="tk-shape"/><path class="tk-weave"/></svg>
+          <span class="bt-book" aria-hidden="true">Book</span>
+          <div class="bt-turn" aria-hidden="true"><b class="bt-admit">ADMIT ONE</b><svg class="bt-bar"><path/></svg></div>
+        </div>
+      </div>
+      <canvas class="rain" aria-hidden="true"></canvas>
+      <button class="btn end-go" type="button">Tear the stub</button>
+    </div>
+  </section>
 </main>
+
+<footer id="end" class="fin">
+  <svg class="lip" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0Q50 18 100 0V10H0Z"/></svg>
+  <div class="floor" aria-hidden="true">
+    <p class="giant tk-hush"><span><i>H</i><i>U</i></span><span><i>S</i><i>H</i></span></p>
+    <div class="lit"><p class="giant tk-hush"><span><i>H</i><i>U</i></span><span><i>S</i><i>H</i></span></p><canvas></canvas></div>
+  </div>
+  <div class="fin-in">
+    <dl class="roll">
+      <div><dt>Starring</dt><dd class="r-film"></dd></div>
+      <div><dt>With</dt><dd class="r-seat"></dd></div>
+      <div><dt>Doors shut</dt><dd class="r-time"></dd></div>
+      <div><dt>Tall hat</dt><dd>The gentleman in E9</dd></div>
+      <div><dt>Popcorn</dt><dd>Mostly on the floor</dd></div>
+    </dl>
+    <div class="fin-foot">
+      <nav aria-label="Go again"><a href="#film">Films</a><a href="#time">Times</a><a href="#seat">Seats</a></nav>
+      <p>Film pictures belong to their studios. Hush is a concept cinema, so nothing here is on sale.</p>
+      <a class="btn" href="#tonight">Lights up</a>
+    </div>
+  </div>
+</footer>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

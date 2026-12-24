@@ -33,9 +33,10 @@ export function initTime ({ film }) {
     fitBig(text, true)
   }
 
+  const wide = []
   function labels () {
     const t = now.id; const rows = [[addMins(t, -20), 'Doors'], [t, 'The film. No adverts.'], [addMins(t, Math.round(f.mins * 0.44)), f.mid], [addMins(t, f.mins), 'Home time']]
-    rows.forEach(([a, b], i) => { $('b', pins[i]).textContent = a; $('em', pins[i]).textContent = b })
+    rows.forEach(([a, b], i) => { $('b', pins[i]).textContent = a; $('em', pins[i]).textContent = b; wide[i] = 0 })
     live.textContent = `${f.title} at ${t}. Doors ${rows[0][0]}, ends ${rows[3][0]}.`
     go.textContent = store.time === t ? 'Now, a seat' : `Take the ${t}`
   }
@@ -59,7 +60,8 @@ export function initTime ({ film }) {
     C = makeStrip(canvas, {
       onPins (pts, e, tall) {
         pts.forEach(([x, y], i) => {
-          const h = tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]; const n = pins[i]; const show = tall && i === 3 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1)
+          const h = tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]; const n = pins[i]; const vw = root.clientWidth; const show = (tall && i === 3) || x < 6 || x > vw - 6 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1); const tag = n.lastElementChild; const w = wide[i] ||= tag.offsetWidth
+          const want = i === 3 ? 19 - w : -19; tag.style.transform = `translateX(${(clamp(x + want, 10, vw - w - 10) - x - want).toFixed(1)}px)`
           n.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; n.style.setProperty('--h', h * show + 'px'); n.style.opacity = show
         })
       }

@@ -7,6 +7,9 @@ import { initTicket } from './ticket.js'
 import { initHero } from './hero.js'
 import { initFilm } from './film.js'
 import { initTime } from './time.js'
+import { initSeat } from './seat.js'
+import { initFinale } from './finale.js'
+import { initCredits } from './credits.js'
 
 gsap.ticker.lagSmoothing(500, 33)
 history.scrollRestoration = 'auto'
@@ -26,7 +29,7 @@ if (!touch && !calm) { lenis = new Lenis({ lerp: 0.115 }); gsap.ticker.add(t => 
 export function glide (t, o = {}) {
   const s = typeof t !== 'number' && stages.find(q => q.el === t)
   const y = typeof t === 'number' ? t : s ? (s.id === 'tonight' ? 0 : s.top + s.len * (parseFloat(t.dataset.land) || 0) + 2) : t.getBoundingClientRect().top + scrollY
-  if (lenis) lenis.scrollTo(y, { duration: o.duration || 1.5, easing: x => 1 - (1 - x) ** 4, force: true })
+  if (lenis) lenis.scrollTo(y, { duration: o.duration || gsap.utils.clamp(1.3, 2.6, Math.abs(y - scrollY) / innerHeight * 0.75), easing: x => 1 - (1 - x) ** 4, force: true })
   else scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' })
 }
 addEventListener('hush:go', e => glide(e.detail))
@@ -42,8 +45,10 @@ document.fonts.load('900 40px Anybody').then(() => document.fonts.ready).then(()
   let hero
   stage($('#tonight'), (p, enter, cover) => { hero.cover(cover); hero.visible(cover < 0.6) })
   hero = initHero({ ticket, onWorld: f => { if (scrollY < innerHeight * 0.6) soft(f) } })
-  const film = initFilm({ onWorld: f => { if (scrollY > innerHeight * 0.6) { soft(f); time.film(f) } } })
+  const film = initFilm({ onWorld: f => { if (scrollY > innerHeight * 0.6) { soft(f); time.film(f); seat.film(f); finale.film(f) } } })
   const time = initTime({})
+  const seat = initSeat()
+  const finale = initFinale({ ticket }); initCredits()
   on(p => { if (p.film) world(byId(p.film)) })
 
   let zone = null
@@ -55,6 +60,6 @@ document.fonts.load('900 40px Anybody').then(() => document.fonts.ready).then(()
   hero.start(deep)
   setTimeout(() => ticket.feed(), deep || calm ? 0 : 1450)
   // the 3D rooms load once the first film is up
-  setTimeout(async () => { await film.load(); await time.load() }, deep ? 0 : 2600)
-  window.hush = { store, set, ticket, hero, film, time, glide, stages, measure }
+  setTimeout(async () => { await film.load(); await time.load(); await seat.load(); finale.load() }, deep ? 0 : 2600)
+  window.hush = { store, set, ticket, hero, film, time, seat, finale, glide, stages, measure }
 })

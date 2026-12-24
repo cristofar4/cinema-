@@ -3,6 +3,7 @@ import { $, $$, el, clamp, calm, store, set, on, goTo, vary } from './util.js'
 import { FILMS, STARS, byId } from './data.js'
 import { stage } from './scroll.js'
 import { hasGL } from './gl.js'
+import { punches } from './paper.js'
 import { COLS, REGULARS, ROWS, SCREEN, code, measureSeat, taken, verdict } from './seats.js'
 
 export function initSeat () {
@@ -15,28 +16,38 @@ export function initSeat () {
     const row = el('div', 'row', `<i>${l}</i>`)
     for (let c = 0; c < COLS; c++) {
       const s = code(r, c); const b = el('button', 's'); b.type = 'button'; b.dataset.s = s; b.tabIndex = s === now ? 0 : -1; b.style.setProperty('--y', ((c - 6.5) ** 2 * -0.16).toFixed(2) + 'px')
+      const m = measureSeat(r, c); b.style.setProperty('--l', Math.round(clamp(118 - m.metres * 5.1, 16, 78)) + '%')
       const g = REGULARS[s]; if (taken(s)) { b.classList.add('is-taken'); b.setAttribute('aria-disabled', 'true') }
       if (g && !g.two) { b.classList.add('is-reg'); b.innerHTML = `<img src="./img/face/${g.who}.webp" alt="" style="background:${byId(g.who).screen}">`; if (g.who === 'baymax') b.classList.add('is-wide') } else if (g?.two) b.classList.add('is-gone')
       b.setAttribute('aria-label', `${s}, ${taken(s) ? 'taken' : 'free'}`); row.append(b); cell[s] = b
     }
     map.append(row)
   })
+  const mark = el('span', 'here', `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${punches.seat(0, -1, 10)}"/></svg>`); map.append(mark)
+  let at = null
+  function put (quick) { // the marker hops from seat to seat
+    const b = cell[now]; const x = b.offsetLeft + b.parentElement.offsetLeft + b.offsetWidth / 2; const y = b.offsetTop + b.parentElement.offsetTop + b.offsetHeight / 2
+    if (!at || quick || calm) { at = { x, y }; gsap.killTweensOf(mark); gsap.set(mark, { x, y, scale: 1 }); return }
+    const far = Math.hypot(x - at.x, y - at.y); at = { x, y }
+    gsap.to(mark, { x, duration: 0.42, ease: 'power2.out', overwrite: 'auto' }); gsap.to(mark, { y, duration: 0.42, ease: 'power2.out', overwrite: 'auto' })
+    gsap.fromTo($('svg', mark), { scale: 1 }, { keyframes: [{ scale: 1.3 + Math.min(0.7, far / 160), y: -Math.min(20, far * 0.2), duration: 0.18 }, { scale: 1, y: 0, duration: 0.3, ease: 'bounce.out' }], overwrite: true })
+  }
   const rc = s => [ROWS.indexOf(s[0]), +s.slice(1) - 1]
   function words (text) { if (say.textContent === text) return; say.textContent = text; if (!calm) gsap.fromTo(say, { clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% -2% -10% 0)', duration: 0.5, ease: 'steps(14)' }) }
   function choose (s, quick) {
     const [r, c] = rc(s)
     if (taken(s)) { words(verdict(r, c)); if (!calm) gsap.fromTo(cell[s], { x: -2 }, { x: 0, duration: 0.5, ease: 'elastic.out(2,0.25)' }); return }
     cell[now].classList.remove('on'); cell[now].tabIndex = -1; now = s; cell[s].classList.add('on'); cell[s].tabIndex = 0
-    numbers = measureSeat(r, c); words(verdict(r, c)); id.textContent = s; R?.sit(s, quick); label()
+    numbers = measureSeat(r, c); words(verdict(r, c)); id.textContent = s; R?.sit(s, quick); put(quick); label()
   }
   const label = () => { go.textContent = store.seat === now ? 'Get the ticket' : 'I will sit here' }
   // slide over the plan and the room follows
   let held = false
   const under = e => { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.s'); if (t && t.dataset.s !== now && (held || t.dataset.s)) return t.dataset.s }
-  map.addEventListener('pointerdown', e => { held = true; const s = e.target.closest('.s')?.dataset.s; if (s) choose(s) })
+  map.addEventListener('pointerdown', e => { held = true; const s = e.target.closest('.s')?.dataset.s; if (s && e.pointerType === 'mouse') choose(s) })
   map.addEventListener('pointermove', e => { if (!held) return; const s = under(e); if (s && !taken(s)) choose(s) })
   addEventListener('pointerup', () => { held = false }); addEventListener('pointercancel', () => { held = false })
-  map.addEventListener('click', e => { const s = e.target.closest('.s')?.dataset.s; if (s && s !== now) choose(s) })
+  map.addEventListener('click', e => { const s = e.target.closest('.s')?.dataset.s; if (s && s !== now && (e.pointerType !== 'mouse' || !e.detail)) choose(s) })
   map.addEventListener('keydown', e => {
     const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]; if (!d) return
     e.preventDefault(); let [r, c] = rc(now); do { r += d[0]; c += d[1] } while (ROWS[r] && c >= 0 && c < COLS && taken(code(r, c)))
@@ -53,7 +64,7 @@ export function initSeat () {
     const w = SCREEN.w / 2; const y = SCREEN.y; const L = project(-w, y, SCREEN.bow); const Q = project(w, y, SCREEN.bow); const M = project(0, y, 0); const me = project(eye.x, eye.y - 0.62, eye.z - 1.25)
     wedge.setAttribute('d', `M${L[0].toFixed(1)} ${L[1].toFixed(1)}L${me[0].toFixed(1)} ${me[1].toFixed(1)}L${Q[0].toFixed(1)} ${Q[1].toFixed(1)}`); ln.setAttribute('d', `M${M[0].toFixed(1)} ${M[1].toFixed(1)}L${me[0].toFixed(1)} ${me[1].toFixed(1)}`)
     const mx = (M[0] + me[0]) / 2; const my = (M[1] + me[1]) / 2; la.style.transform = `translate3d(${mx}px,${my}px,0) translate(-50%,-50%)`; la.textContent = numbers.metres.toFixed(1) + ' m'
-    const ax = (L[0] + me[0]) / 2; const ay = (L[1] + me[1]) / 2; lb.style.transform = `translate3d(${ax}px,${ay}px,0) translate(-50%,-50%)`; lb.textContent = Math.round(numbers.wide) + '° of film'
+    const ax = (L[0] + me[0]) / 2; const ay = (L[1] + me[1]) / 2; lb.style.transform = `translate3d(${ax}px,${ay}px,0) translate(-50%,-50%)`; lb.textContent = Math.round(numbers.wide) + (root.clientWidth < 860 ? ' degrees' : ' degrees of film')
   }
 
   const S = stage(root, (p, enter, cover) => {
@@ -65,6 +76,6 @@ export function initSeat () {
     const { makeRoom } = await import('./room.js')
     R = makeRoom(canvas, { onFrame: measure }); R.S.shift = 0.085; R.S.stock = f.stock; R.S.p = last.p; R.sit(now, true); R.begin(); await R.film(f); R.st.on = last.enter > 0; canvas.classList.add('is-on')
   }
-  choose(now, true); paint()
+  choose(now, true); paint(); new ResizeObserver(() => put(true)).observe(map)
   return { load, S, choose, get c () { return R }, film: x => { if (!store.film && x !== f) { f = x; paint() } } }
 }

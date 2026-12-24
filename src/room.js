@@ -14,19 +14,19 @@ vec3 lit(vec3 base, vec3 p, vec3 n, float sheenAmt){
   vec3 warm=vec3(1.,.72,.46)*house*(.34+.5*max(n.y,0.)+.16*max(n.z,0.));
   return base*(vec3(.05)+beam*glow*l*1.75+warm) + (beam*glow*l*.55 + warm*.05)*s*sheenAmt;
 }`
-const SEAT_V = 'varying vec3 vN, vW, vC; void main(){ mat4 m=modelMatrix*instanceMatrix; vec4 w=m*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(m)*normal); vC=instanceColor; gl_Position=projectionMatrix*viewMatrix*w; }'
-const SEAT_F = `varying vec3 vN, vW, vC; ${LIGHT} void main(){ gl_FragColor=vec4(lit(vC,vW,normalize(vN),1.),1.); #include <colorspace_fragment>
+const SEAT_V = 'varying vec3 vN, vW, vC; varying float vA; void main(){ vA=smoothstep(.05,.95,position.y)*.75+.25; mat4 m=modelMatrix*instanceMatrix; vec4 w=m*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(m)*normal); vC=instanceColor; gl_Position=projectionMatrix*viewMatrix*w; }'
+const SEAT_F = `varying vec3 vN, vW, vC; varying float vA; ${LIGHT} void main(){ gl_FragColor=vec4(lit(vC,vW,normalize(vN),1.9)*vA,1.);
+#include <colorspace_fragment>
 }`
 const WALL_V = 'varying vec3 vN, vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }'
 const WALL_F = `varying vec3 vN, vW; uniform vec3 base; uniform float ribs; ${LIGHT}
 void main(){ vec3 n=normalize(vN); vec3 b=base; if(ribs>.5){ float r=fract(vW.z*1.55); float e=smoothstep(0.,.1,r)*smoothstep(1.,.62,r); n=normalize(n+vec3(0.,0.,(r-.5)*-1.1)); b*=.35+.8*e; b*=smoothstep(9.2,3.,vW.y)*.75+.35; }
-  gl_FragColor=vec4(lit(b,vW,n,.25),1.); #include <colorspace_fragment>
+  gl_FragColor=vec4(lit(b,vW,n,.25),1.);
+#include <colorspace_fragment>
 }`
 
 const pics = {}
 const pic = src => (pics[src] ||= new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src }))
-/** Bands of each poster that work as a wide shot. */
-const BAND = { gajah: 0.33, satay: 0.5, cat: 0.8, xatra: 0.42, dark: 0.62, sword: 0.74 }
 /** Leads stand in front of the screen: [height against the screen, x -.5 to .5, drop below the edge]. */
 const STAND = { spider: [1.12, -0.04, 0.05], baymax: [1.1, 0.02, 0.02], monkey: [1, 0.2, 0, 1], cantiq: [1, 0.215, 0, 1], carbon: [1.08, 0.06, 0], jessy: [1.16, 0.02, 0] }
 
@@ -87,6 +87,8 @@ export function makeRoom (canvas, { onFrame }) {
   const halo = new Mesh(new PlaneGeometry(SCREEN.w * 1.9, SCREEN.h * 2.5), new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: U, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform vec3 beam; uniform float glow; void main(){ vec2 a=max(abs(v)-vec2(.5,.38),0.); float d=length(a*vec2(1.,1.1)); gl_FragColor=vec4(beam*glow*.42*exp(-d*7.),1.); }' })); halo.position.set(0, midY, -0.4); scene.add(halo)
   const lead = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, depthWrite: false })); lead.renderOrder = 3; lead.visible = false
   const shade = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.32 })); shade.renderOrder = 2; shade.visible = false; scene.add(shade, lead)
+  const face = new MeshBasicMaterial(); const edge = new MeshBasicMaterial(); const slab = new Mesh(new BoxGeometry(1, 1, 1), [edge, edge, edge, edge, face, edge]); slab.visible = false; scene.add(slab)
+  const wg = new PlaneGeometry(7, 0.032); wg.translate(3.5, 0, 0); const web = new Mesh(wg, new MeshBasicMaterial({ color: '#eef4f8' })); web.rotation.z = 41.85 * Math.PI / 180; web.visible = false; scene.add(web)
   // light from the box at the back, with a little dust in it
   const bg = new BufferGeometry(); const A = [0, 8.3, DEPTH - 0.4]; const w2 = SCREEN.w / 2 * 0.97; const y0 = SCREEN.y + 0.1; const y1 = SCREEN.y + SCREEN.h - 0.1; const P = [[-w2, y0, 0.7], [w2, y0, 0.7], [w2, y1, 0.7], [-w2, y1, 0.7]]; const vs = []; const al = []
   for (let n = 0; n < 4; n++) { vs.push(...A, ...P[n], ...P[(n + 1) % 4]); al.push(1, 0, 0) }
@@ -107,29 +109,26 @@ export function makeRoom (canvas, { onFrame }) {
     const me = ++job; const x = cv.getContext('2d'); const W = cv.width; const H = cv.height; const star = STAND[f.id]
     const img = await pic(star ? `./img/cast/${f.id}.webp` : `./img/poster/${f.id}.webp`); await document.fonts.ready; if (me !== job) return
     const col = new Color(f.screen); const to = { r: col.r, g: col.g, b: col.b }; gsap.to(U.beam.value, { ...to, duration: calm ? 0 : 0.8 })
-    tone.seat.set(f.room).lerp(new Color(f.stock), 0.35); tone.wall.set(f.room).multiplyScalar(0.55); tone.floor.set(f.room).multiplyScalar(0.3)
+    { const h = {}; const c = new Color(f.stock); c.getHSL(h); if (h.s < 0.15 || h.l > 0.9) c.set(f.screen); tone.seat.set(f.room).lerp(c, 0.6).multiplyScalar(0.8); tone.seat.getHSL(h); tone.seat.setHSL(h.h, Math.max(h.s, 0.42), Math.min(h.l, 0.4)) } tone.wall.set(f.room).multiplyScalar(0.55); tone.floor.set(f.room).multiplyScalar(0.3)
     for (const id in index) seats.setColorAt(index[id], S.seat === id ? col.set(f.stock) : tone.seat); seats.instanceColor.needsUpdate = true
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1
-    if (star) {
-      const g = x.createRadialGradient(W / 2, H * 0.36, 40, W / 2, H * 0.4, W * 0.6); g.addColorStop(0, '#ffffff'); g.addColorStop(0.14, f.screen); g.addColorStop(1, f.screen)
-      x.fillStyle = f.screen; x.fillRect(0, 0, W, H); x.globalAlpha = 0.45; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 0.28; x.strokeStyle = f.room; x.lineWidth = 3
-      for (const r of [0.43, 0.36]) { x.beginPath(); x.arc(W / 2, H / 2, H * r, 0, 7); x.stroke() } x.beginPath(); x.moveTo(0, H / 2); x.lineTo(W, H / 2); x.moveTo(W / 2, 0); x.lineTo(W / 2, H); x.stroke(); x.globalAlpha = 1
-      x.fillStyle = f.room; x.textBaseline = 'alphabetic'; const two = star[3]; const lines = two ? f.lines : [f.lines.join(f.lines[0].endsWith('-') || f.id === 'carbon' ? '' : ' ')]
-      const lw = two ? W * 0.5 : W * 0.94; const lh = two ? H * 0.3 : H * 0.42; const top = H / 2 + (two ? -lh * 1.06 : -lh / 2) + H * 0.03
-      lines.forEach((l, n) => { const k = wide(x, l, lw, lh); x.save(); x.translate(two ? W * 0.035 : W * 0.03, top + lh + n * lh * 1.12); x.scale(k, 1); x.fillText(l, 0, 0); x.restore() })
-    } else {
-      x.fillStyle = f.room; x.fillRect(0, 0, W, H); if (img) { const k = W / img.width; const h = img.height * k; x.drawImage(img, 0, clamp(H / 2 - BAND[f.id] * h, H - h, 0), W, h) }
-      const g = x.createLinearGradient(0, H * 0.45, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = g; x.fillRect(0, 0, W, H)
-    }
+    const side = !star || star[3]; const cap = f.title.toUpperCase(); const sp = cap.lastIndexOf(' ')
+    const lines = star ? (side ? f.lines : [f.lines.join(f.lines[0].endsWith('-') || f.id === 'carbon' ? '' : ' ')]) : sp > 0 ? [cap.slice(0, sp), cap.slice(sp + 1)] : [cap]
+    const g = x.createRadialGradient(W / 2, H * 0.36, 40, W / 2, H * 0.4, W * 0.6); g.addColorStop(0, '#ffffff'); g.addColorStop(0.14, f.screen); g.addColorStop(1, f.screen)
+    x.fillStyle = f.screen; x.fillRect(0, 0, W, H); x.globalAlpha = 0.45; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 0.28; x.strokeStyle = f.room; x.lineWidth = 3
+    for (const r of [0.43, 0.36]) { x.beginPath(); x.arc(W / 2, H / 2, H * r, 0, 7); x.stroke() } x.beginPath(); x.moveTo(0, H / 2); x.lineTo(W, H / 2); x.moveTo(W / 2, 0); x.lineTo(W / 2, H); x.stroke(); x.globalAlpha = 1
+    x.fillStyle = f.room; x.textBaseline = 'alphabetic'
+    const lw = side ? W * (star ? 0.5 : 0.545) : W * 0.94; const lh = side ? H * (lines.length > 1 ? 0.3 : 0.44) : H * 0.42; const top = H / 2 + (lines.length > 1 ? -lh * 1.06 : -lh / 2)
+    lines.forEach((l, n) => { const k = wide(x, l, lw, lh); x.save(); x.translate(W * (side ? 0.035 : 0.03), top + lh + n * lh * 1.12); x.scale(k, 1); x.fillText(l, 0, 0); x.restore() })
     if ('fontStretch' in x) x.fontStretch = 'normal'
     tex.needsUpdate = true
-    lead.visible = shade.visible = !!(star && img)
-    if (star && img) {
-      const [h, px, drop, inside] = star; const hh = SCREEN.h * h; const ww = hh * img.width / img.height
-      const t = new CanvasTexture(img); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; lead.material.map?.dispose(); lead.material.map = t; lead.material.needsUpdate = true
+    lead.visible = !!(star && img); slab.visible = !!(!star && img); shade.visible = !!img; web.visible = lead.visible && f.id === 'spider'
+    if (img) {
+      const [h, px, drop, inside] = star || [1.04, 0.265, 0.03, 0]; const hh = SCREEN.h * h; const ww = hh * img.width / img.height; const m = star ? lead.material : face
+      const t = new CanvasTexture(img); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; m.map?.dispose(); m.map = t; m.needsUpdate = true; edge.userData = new Color(f.stock)
       const sc = document.createElement('canvas'); sc.width = 256; sc.height = Math.round(256 * img.height / img.width); const s2 = sc.getContext('2d'); s2.shadowColor = '#000'; s2.shadowBlur = 16; s2.shadowOffsetX = 600; s2.drawImage(img, 14 - 600, 14, 228, sc.height - 28); shade.material.map?.dispose(); shade.material.map = new CanvasTexture(sc); shade.material.map.minFilter = LinearFilter; shade.material.needsUpdate = true
-      lead.userData = { x: px * SCREEN.w, y: SCREEN.y - drop * SCREEN.h + hh / 2, z: inside ? 0.7 : 1.15, w: ww, h: hh }
-      lead.scale.set(ww, hh, 1); shade.scale.set(ww * 1.12, hh * 1.12, 1)
+      lead.userData = { x: px * SCREEN.w, y: SCREEN.y - drop * SCREEN.h + hh / 2, z: inside ? 0.7 : star ? 1.15 : 1.5, w: ww, h: hh, turn: star ? 0 : -0.2 }
+      lead.scale.set(ww, hh, 1); slab.scale.set(ww, hh, 0.16); shade.scale.set(ww * 1.12, hh * 1.12, 1)
       if (!calm) gsap.fromTo(S, { pop: 0 }, { pop: 1, duration: 1.1, ease: 'back.out(1.5)' }); else S.pop = 1
     }
     st.dirty = true
@@ -155,13 +154,13 @@ export function makeRoom (canvas, { onFrame }) {
     pos.lerpVectors(over, S.eye, a); pos.y += Math.sin(a * Math.PI) * 0.5
     look.set(lerp(1.4, S.eye.x * 0.12, a), lerp(1.6, lerp(3.55, 3.3, clamp((S.eye.z - 6) / 10, 0, 1)), a), lerp(3.6, 0, a))
     camera.position.copy(pos); camera.lookAt(look); camera.rotateY(-S.sx * 0.13); camera.rotateX(-S.sy * 0.07)
-    camera.fov = lerp(s.tall ? 66 : 52, s.tall ? clamp(2 * Math.atan(Math.tan(33 * Math.PI / 180) / camera.aspect) * 57.3, 50, 84) : 54, a)
-    if (!s.tall) camera.setViewOffset(s.w, s.h, s.w * S.shift * a, 0, s.w, s.h); else camera.clearViewOffset()
+    camera.fov = lerp(s.tall ? 66 : 52, s.tall ? clamp(2 * Math.atan(0.548 / camera.aspect) * 57.3, 50, 102) : 54, a)
+    camera.setViewOffset(s.w, s.h, s.tall ? 0 : s.w * S.shift * a, s.tall ? s.h * 0.17 * a : 0, s.w, s.h)
     camera.updateProjectionMatrix()
     // lights down, picture up
     const l = smooth(clamp((S.p - 0.12) / 0.5, 0, 1)); U.house.value = (1 - l) * 0.8; U.glow.value = 0.14 + l * 0.9
-    pictureMat.color.setScalar(0.16 + l * 0.84); lead.material.color.setScalar(0.16 + l * 0.84)
-    if (lead.visible) { const d = lead.userData; const pop = S.pop ?? 1; const z = lerp(0.12, d.z, pop); lead.position.set(d.x, d.y + Math.sin(S.bob * 1.1) * 0.035 - (1 - pop) * 0.3, z); shade.position.set(d.x + 0.16, d.y - 0.2, SCREEN.bow * (d.x / (SCREEN.w / 2)) ** 2 + 0.08) }
+    pictureMat.color.setScalar(0.16 + l * 0.84); lead.material.color.setScalar(0.16 + l * 0.84); web.material.color.setScalar(0.1 + l * 0.8); face.color.setScalar(0.16 + l * 0.84); if (edge.userData.isColor) edge.color.copy(edge.userData).multiplyScalar(0.12 + l * 0.5)
+    if (shade.visible) { const d = lead.userData; const pop = S.pop ?? 1; const z = lerp(0.12, d.z, pop); lead.position.set(d.x, d.y + Math.sin(S.bob * 1.1) * 0.035 - (1 - pop) * 0.3, z); shade.position.set(d.x + 0.16, d.y - 0.2, SCREEN.bow * (d.x / (SCREEN.w / 2)) ** 2 + 0.08); slab.position.copy(lead.position); slab.rotation.y = d.turn + S.sx * 0.12 + Math.sin(S.bob * 0.7) * 0.03; web.position.set(lead.position.x + d.w * 0.474, lead.position.y + d.h * 0.475, z) }
     camera.updateMatrixWorld(); onFrame({ a, project, eye: S.eye, t: S.t })
     s.dirty = true
   }
