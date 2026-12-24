@@ -5,7 +5,7 @@ import { stage } from './scroll.js'
 
 export function initTime ({ film }) {
   const root = $('#time'); const stick = $('.stick', root); const canvas = $('canvas', root); const bigs = $$('.big', root); const box = $('.times', root); const go = $('.time-go', root); const live = $('.time-live', root)
-  let C = null; let now = TIMES[2]; let last = { p: 0, enter: 0 }; let f = byId(store.film) || FILMS[0]
+  let C = null; let now = TIMES[2]; let last = { p: 0, enter: 0, on: false }; let f = byId(store.film) || FILMS[0]
 
   TIMES.forEach(t => {
     const l = el('label', 'slot', `<input type="radio" name="time" value="${t.id}"><b>${t.id}</b><small>${t.note}</small>`)
@@ -32,7 +32,7 @@ export function initTime ({ film }) {
     fitBig(text, true)
   }
 
-  const wide = []
+  const wide = []; let th = 0
   function labels () {
     const t = now.id; const rows = [[addMins(t, -20), 'Doors'], [t, isSmall() ? 'The film' : 'The film. No adverts.'], [addMins(t, Math.round(f.mins * 0.44)), f.mid], [addMins(t, f.mins), 'Home time']]
     rows.forEach(([a, b], i) => { $('b', pins[i]).textContent = a; $('em', pins[i]).textContent = b; wide[i] = 0 })
@@ -49,8 +49,8 @@ export function initTime ({ film }) {
   on(p => { if (p.film && f !== byId(p.film)) { f = byId(p.film); reel.ask() } if ('time' in p) labels() })
 
   const S = stage(root, (p, enter, cover) => {
-    last = { p, enter }; if (enter > 0) reel.now()
-    if (C) { C.S.p = p; C.S.enter = enter; C.st.on = enter > 0 && cover < 1 }
+    last = { p, enter, on: enter > 0 && cover < 1 }; if (enter > 0) reel.now()
+    if (C) { C.S.p = p; C.S.enter = enter; C.st.on = last.on }
     if (!calm) bigs.forEach(b => { b.style.transform = `translate3d(0,${((1 - enter) * 34).toFixed(2)}%,0)` })
   })
   async function load () {
@@ -61,15 +61,20 @@ export function initTime ({ film }) {
       floor: () => bar.offsetTop,
       onPins (pts, e, tall, vw, vh) {
         pts.forEach(([x, y], i) => {
-          const h = (tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]) * Math.min(1, vh / 780); const n = pins[i]; const show = (tall && i === 3) || x < 6 || x > vw - 6 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1); const tag = n.lastElementChild; const w = wide[i] ||= tag.offsetWidth
-          const want = i === 3 ? 19 - w : -19; tag.style.transform = `translateX(${(clamp(x + want, 10, vw - w - 10) - x - want).toFixed(1)}px)`
+          let h = (tall ? [36, 52, 96, 0][i] : [84, 150, 78, 44][i]) * Math.min(1, vh / 780); const n = pins[i]; const show = (tall && i === 3) || x < 6 || x > vw - 6 ? 0 : clamp((e - 0.62 - i * 0.07) * 5, 0, 1); const tag = n.lastElementChild; const w = wide[i] ||= tag.offsetWidth; th ||= tag.offsetHeight
+          const want = i === 3 ? 19 - w : -19; let left = clamp(x + want, 10, vw - w - 10)
+          if (i < 2) { // stay on this side of the next line; with no room for that, sit low enough to pass under its dot
+            const [nx, ny] = pts[i + 1]; const free = nx - 14 - w; const low = Math.max(9, Math.min(h, y - ny - th - 11))
+            if (left > free) { left = Math.max(10, free); h += (low - h) * clamp((10 - free) / 6, 0, 1) }
+          }
+          tag.style.transform = `translateX(${(left - x - want).toFixed(1)}px)`
           n.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; n.style.setProperty('--h', h * show + 'px'); n.style.opacity = show
         })
       }
     })
-    C.S.p = last.p; C.S.enter = last.enter; C.sky(now.sky); await C.film(f); await C.st.warm(); canvas.classList.add('is-on')
+    C.S.p = last.p; C.S.enter = last.enter; C.sky(now.sky); await C.film(f); await C.st.warm(); C.st.on = last.on; canvas.classList.add('is-on')
   }
   root.style.setProperty('--sky', now.sky)
-  fitBig(now.id); show(now); addEventListener('resize', () => { fitBig(now.id); labels() })
+  fitBig(now.id); show(now); addEventListener('resize', () => { th = 0; fitBig(now.id); labels() })
   return { load, S, get c () { return C }, film: x => { if (!store.film && x !== f) { f = x; reel.ask() } } }
 }

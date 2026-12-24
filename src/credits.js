@@ -22,7 +22,8 @@ export function initCredits () {
   }
   function giant () { // one row on a wide screen, two on a phone, always the full measure
     const small = isSmall(); const w = root.clientWidth - (small ? 28 : 2 * parseFloat(getComputedStyle(root).getPropertyValue('--g')))
-    $$('.giant', root).forEach(g => [...g.children].forEach((r, n) => { if (!small) { r.style.fontSize = ''; r.style.fontVariationSettings = ''; return } const q = stretch(r.textContent, w, root.clientHeight * 0.3, n ? 430 : 900); r.style.fontSize = q.size + 'px'; vary(r, q.wdth, n ? 430 : 900) }))
+    const rt = root.getBoundingClientRect().top; const a = $('.roll', root).getBoundingClientRect().bottom - rt + 18; const b = $('.fin-foot', root).getBoundingClientRect().top - rt - 6; const most = Math.min(root.clientHeight * 0.3, (b - a - 10) / 1.6)   // between the credits and the links
+    $$('.giant', root).forEach(g => { g.style.top = small ? (a + b) / 2 + 'px' : ''; [...g.children].forEach((r, n) => { if (!small) { r.style.fontSize = ''; r.style.fontVariationSettings = ''; return } const q = stretch(r.textContent, w, most, n ? 430 : 900); r.style.fontSize = q.size + 'px'; vary(r, q.wdth, n ? 430 : 900) }) })
   }
   let keep = []; const free = (a, b, m = 16) => !keep.some(k => a > k.l - m && a < k.r + m && b > k.t - m && b < k.b + m)
   const spot = () => { let a; let b; let n = 0; do { a = rnd() * W; b = rnd() * H } while (!free(a, b) && ++n < 9); return n < 9 ? [a, b] : [-99, -99] }

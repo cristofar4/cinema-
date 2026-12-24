@@ -217,12 +217,13 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 @media (max-width: 1180px) and (min-width: 860px), (max-width: 1180px) and (min-aspect-ratio: 5/4) { .time h2 { font-size: 26px; max-width: 10em } .slot { min-width: 82px; padding: 0 12px } .slot small { font-size: 12px; white-space: nowrap } .time-bar { gap: 14px } .time-bar .btn { padding: 0 22px; font-size: 16px } }
 @media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .time h2 { font-size: clamp(27px, 8.2vw, 40px); max-width: none }
-  .big { top: 90px } .sun { top: 60% }
+  .big { top: 90px } .sun { top: min(60%, calc(100% - 234px - var(--d) / 2 - 3vh)) }   /* never behind the heading */
   .big:not(.front) .ch:nth-child(4) { visibility: hidden } .big.front .ch:nth-child(4) { visibility: visible }   /* the loop sits right on this digit here */
-  .pin span { font-size: 13.5px; padding: 7px 11px 7px 24px; gap: 6px } .pin span::before { left: 9px; width: 8px; height: 8px; margin-top: -4px }
+  .pin span { font-size: 13.5px; padding: 7px 11px 7px 24px; gap: 6px } .pin b, .pin em { font-variation-settings: 'wdth' 88 } .pin span::before { left: 9px; width: 8px; height: 8px; margin-top: -4px }
   .time-bar { left: 18px; right: 18px; flex-direction: column; align-items: stretch; gap: 12px; bottom: max(18px, env(safe-area-inset-bottom)) }
   .times { display: grid; grid-template-columns: repeat(4, 1fr) } .slot { min-width: 0; height: 58px; padding: 0 4px 0 12px } .slot b { font-size: 18.5px } .slot.on b { font-variation-settings: 'wdth' 92 } .slot small { font-size: 12px; white-space: nowrap }
 }
+@media (max-width: 345px) { .time h2 { font-size: 25px } .tk-sum b { font-variation-settings: 'wdth' 62; font-size: 14.5px } }
 @media (max-width: 379px) { .film-line { font-size: 15px } .slot { padding-left: 9px } .slot small { font-variation-settings: 'wdth' 80 } }
 
 /* ---------------------------------------------------------------- seat */
@@ -253,7 +254,7 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 .plan-say { display: flex; align-items: center; gap: 15px; margin: 15px 0 17px; min-height: 48px } .seat-id { font-size: 40px; line-height: 1; font-weight: 880; font-variation-settings: 'wdth' 100; min-width: 1.75em } .verdict { font-size: 15.5px; line-height: 1.25; font-weight: 580; text-wrap: balance }
 .plan .btn { width: 100% }
 @media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
-  .seat h2 { left: 18px; right: 18px; top: 92px; bottom: auto; font-size: clamp(27px, 8.2vw, 40px); max-width: none }
+  .seat h2 { left: 18px; right: 18px; top: clamp(80px, 11.4svh, 92px); bottom: auto; font-size: clamp(27px, 8.2vw, 40px); max-width: none }
   .ar-t { font-size: 13.5px; padding: 7px 11px }
   .plan { --c: min(25px, calc((100vw - 58px) / 14)); left: 0; right: 0; bottom: 0; width: auto; border-radius: 0; padding: 40px 18px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, color-mix(in oklab, var(--s-room), #06050a 72%) 22%); -webkit-backdrop-filter: none; backdrop-filter: none }
   .plan-screen { width: calc(var(--c) * 14) } .s { height: calc(var(--c) - 2px) } .plan-say { margin: 12px 0 14px } .seat-id { font-size: 36px } .row > i { left: calc(50% - var(--c) * 7 - 15px) }
@@ -304,7 +305,7 @@ h2 { font-size: clamp(34px, 4.7vw, 82px); font-variation-settings: 'wdth' 92 }
 @media (max-width: 859px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 9/10) {
   .fin-in { padding: 84px 18px max(18px, env(safe-area-inset-bottom)) } .roll { font-size: 17px; gap: 11px 16px; grid-template-columns: auto auto }
   .fin-foot { flex-direction: column; align-items: stretch; gap: 14px } .fin-foot nav { justify-content: space-between; order: 1 } .fin-foot .btn { order: 2 } .fin-foot p { order: 3; font-size: 13.5px; margin: 0 }
-  .giant { bottom: 47%; transform: translate(-50%, 50%); flex-direction: column; gap: 10px; padding: 0 } .giant span { justify-content: center; gap: 0; line-height: .74; padding: .03em 0 } .giant span i.x, .giant span:nth-child(n) i:nth-child(n) { font-variation-settings: inherit }
+  .giant { bottom: auto; top: 53%; transform: translate(-50%, -50%); flex-direction: column; gap: 10px; padding: 0 } .giant span { justify-content: center; gap: 0; line-height: .74; padding: .03em 0 } .giant span i.x, .giant span:nth-child(n) i:nth-child(n) { font-variation-settings: inherit }
 }
 
 /* no WebGL: the picture still hangs in the room */

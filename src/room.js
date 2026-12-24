@@ -29,7 +29,7 @@ void main(){ vec3 n=normalize(vN); vec3 b=base; if(ribs>.5){ float r=fract(vW.z*
 const STAND = { spider: [1.12, -0.04, 0.05], baymax: [1.1, 0.02, 0.02], monkey: [1, 0.2, 0, 1], cantiq: [1, 0.215, 0, 1], carbon: [1.08, 0.06, 0], jessy: [1.16, 0.02, 0] }
 
 export function makeRoom (canvas, { onFrame }) {
-  const S = { enter: 0, p: 0, px: 0, py: 0, sx: 0, sy: 0, seat: null, eye: new Vector3(), from: new Vector3(), t: 1, bob: 0, shift: 0 }
+  const S = { enter: 0, p: 0, px: 0, py: 0, sx: 0, sy: 0, seat: null, eye: new Vector3(), from: new Vector3(), t: 1, bob: 0, shift: 0, pop: 1, box: null }
   const st = makeStage(canvas, { fov: 50, near: 0.05, far: 60, alpha: false, dpr: touch ? 1.6 : 1.75, frame, resize })
   const { scene, camera, renderer } = st
   const U = { beam: { value: new Color('#6fc0f5') }, glow: { value: 0 }, house: { value: 1 } }
@@ -154,8 +154,10 @@ export function makeRoom (canvas, { onFrame }) {
     pos.lerpVectors(over, S.eye, a); pos.y += Math.sin(a * Math.PI) * 0.5
     look.set(lerp(1.4, S.eye.x * 0.12, a), lerp(1.6, lerp(3.55, 3.3, clamp((S.eye.z - 6) / 10, 0, 1)), a), lerp(3.6, 0, a))
     camera.position.copy(pos); camera.lookAt(look); camera.rotateY(-S.sx * 0.13); camera.rotateX(-S.sy * 0.07)
-    camera.fov = lerp(s.tall ? 66 : 52, s.tall ? clamp(2 * Math.atan(0.548 / camera.aspect) * 57.3, 50, 102) : clamp(2 * Math.atan(0.86 / camera.aspect) * 57.3, 54, 70), a)
-    camera.setViewOffset(s.w, s.h, s.tall ? 0 : s.w * S.shift * a, s.tall ? s.h * 0.17 * a : 0, s.w, s.h)
+    // on a tall screen the picture goes between the heading and the plan, whatever is left there
+    const b = s.tall && S.box; const fill = b ? clamp((b[1] - b[0]) / (s.w * 0.47), 0.5, 1) : 1; const up = b ? 0.5 - (b[0] + b[1]) / 2 / s.h : 0.17
+    camera.fov = lerp(s.tall ? 66 : 52, s.tall ? clamp(2 * Math.atan(0.548 / camera.aspect / fill) * 57.3, 50, 106) : clamp(2 * Math.atan(0.86 / camera.aspect) * 57.3, 54, 70), a)
+    camera.setViewOffset(s.w, s.h, s.tall ? 0 : s.w * S.shift * a, s.tall ? s.h * up * a : 0, s.w, s.h)
     camera.updateProjectionMatrix()
     // lights down, picture up
     const l = smooth(clamp((S.p - 0.12) / 0.5, 0, 1)); U.house.value = (1 - l) * 0.8; U.glow.value = 0.14 + l * 0.9

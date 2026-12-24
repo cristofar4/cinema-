@@ -7,7 +7,7 @@ import { COLS, REGULARS, ROWS, SCREEN, code, measureSeat, taken, verdict } from 
 
 export function initSeat () {
   const root = $('#seat'); const stick = $('.stick', root); const canvas = $('canvas', root); const map = $('.map-rows', root); const say = $('.verdict', root); const id = $('.seat-id', root); const go = $('.seat-go', root); const ar = $('.ar', root)
-  let R = null; let f = byId(store.film) || FILMS[0]; let last = { p: 0, enter: 0 }; let now = 'F7'; let numbers = measureSeat(5, 6)
+  let R = null; let f = byId(store.film) || FILMS[0]; let last = { p: 0, enter: 0, on: false }; let now = 'F7'; let numbers = measureSeat(5, 6)
 
   // ---- the map ------------------------------------------------------------------------
   const cell = {}
@@ -60,7 +60,7 @@ export function initSeat () {
 
   // ---- measured in the room, drawn over it ------------------------------------------------------
   const wedge = $('.ar-wedge', ar); const ln = $('.ar-line', ar); const la = $('.ar-m', root); const lb = $('.ar-a', root); let half = 60
-  const title = $('h2', root); let tb = null; const clear = (x, y, w) => { if (isSmall()) return y; tb ||= { r: title.offsetLeft + title.offsetWidth + 12, t: title.offsetTop - 26 }; return x - w < tb.r ? Math.min(y, tb.t) : y }   // tags stay off the words
+  const title = $('h2', root); let tb = null; const clear = (x, y, w) => { if (isSmall()) return R?.S.box ? Math.min(y, R.S.box[2]) : y; tb ||= { r: title.offsetLeft + title.offsetWidth + 12, t: title.offsetTop - 26 }; return x - w < tb.r ? Math.min(y, tb.t) : y }   // tags stay off the words
   function measure ({ a, project, eye }) {
     const show = clamp((a - 0.86) * 8, 0, 1); ar.style.opacity = show; la.style.opacity = lb.style.opacity = show; if (!show) return
     const w = SCREEN.w / 2; const y = SCREEN.y; const L = project(-w, y, SCREEN.bow); const Q = project(w, y, SCREEN.bow); const M = project(0, y, 0); const me = project(eye.x, eye.y - 0.62, eye.z - 1.25)
@@ -71,16 +71,16 @@ export function initSeat () {
   }
 
   // the picture moves over for the plan
-  const plan = $('.plan', root); const aside = () => { if (R) R.S.shift = clamp((root.clientWidth - plan.offsetLeft) / root.clientWidth * 0.32, 0.085, 0.15) }
+  const plan = $('.plan', root); const aside = () => { const low = plan.offsetTop + map.offsetTop; if (R) R.S.box = isSmall() ? [title.offsetTop + title.offsetHeight + 14, low - clamp(58 + (stick.clientHeight - 660) / 2, 58, 88), low - 54] : null; if (R) R.S.shift = clamp((root.clientWidth - plan.offsetLeft) / root.clientWidth * 0.32, 0.085, 0.15) }
   addEventListener('resize', () => { tb = null; aside() })
   const S = stage(root, (p, enter, cover) => {
-    last = { p, enter }; if (enter > 0) reel.now(); if (R) { R.S.p = calm ? 1 : p; R.S.enter = enter; R.st.on = enter > 0 && cover < 1 }
+    last = { p, enter, on: enter > 0 && cover < 1 }; if (enter > 0) reel.now(); if (R) { R.S.p = calm ? 1 : p; R.S.enter = enter; R.st.on = last.on }
     stick.classList.toggle('is-in', p > 0.5)
   })
   async function load () {
     if (R || !hasGL) return
     const { makeRoom } = await import('./room.js')
-    R = makeRoom(canvas, { onFrame: measure }); aside(); R.S.stock = f.stock; R.S.p = last.p; R.sit(now, true); R.begin(); await R.film(f); await R.st.warm(); R.st.on = last.enter > 0; canvas.classList.add('is-on')
+    R = makeRoom(canvas, { onFrame: measure }); aside(); R.S.stock = f.stock; R.S.p = last.p; R.sit(now, true); R.begin(); await R.film(f); await R.st.warm(); R.st.on = last.on; canvas.classList.add('is-on')
   }
   choose(now, true); paint(); new ResizeObserver(() => put(true)).observe(map)
   return { load, S, choose, get c () { return R }, film: x => { if (!store.film && x !== f) { f = x; reel.ask() } } }

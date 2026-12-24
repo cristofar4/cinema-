@@ -11,7 +11,7 @@ export function initFilm ({ onWorld }) {
   const films = ORDER.map(byId); films.forEach(f => { f.wall = mix(f.screen, '#ffffff', 0.5) })
   const name = $('.film-name', root); const line = $('.film-line', root); const cap = $('.film-cap', root); const btn = $('.film-pick', root)
   let rw = root.clientWidth; addEventListener('resize', () => { rw = root.clientWidth })
-  let C = null; let at = -1; let last = { p: 0, enter: 0 }; const N = films.length - 1
+  let C = null; let at = -1; let last = { p: 0, enter: 0, on: false }; const N = films.length - 1
 
   films.forEach((f, i) => {
     const li = el('li', '', `<button type="button"><img src="./img/poster/${f.id}.webp" alt="" loading="lazy" width="395" height="520"><span><b>${f.title}.</b> ${f.line}</span></button>`)
@@ -49,8 +49,8 @@ export function initFilm ({ onWorld }) {
   root.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { e.preventDefault(); go(clamp(at + k, 0, N)) } })
 
   const S = stage(root, (p, enter, cover) => {
-    last = { p, enter }
-    if (C) { C.f = p * N; C.enter = Math.max(enter, p > 0 ? 1 : 0); C.st.on = enter > 0 && cover < 1 }
+    last = { p, enter, on: enter > 0 && cover < 1 }
+    if (C) { C.f = p * N; C.enter = Math.max(enter, p > 0 ? 1 : 0); C.st.on = last.on }
     cap.style.opacity = clamp((enter - 0.72) * 4, 0, 1)
   })
   async function load () {
@@ -63,7 +63,7 @@ export function initFilm ({ onWorld }) {
       onHover: i => { stick.style.cursor = i >= 0 ? 'pointer' : '' },
       onPress: i => { if (i === at) choose(i); else go(i) }
     })
-    C.f = last.p * N; C.enter = last.enter; await C.st.warm(); canvas.classList.add('is-on')
+    C.f = last.p * N; C.enter = last.enter; await C.st.warm(); C.st.on = last.on; canvas.classList.add('is-on')
   }
   caption(0)
   return { load, get c () { return C } }
